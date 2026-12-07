@@ -1,0 +1,13 @@
+# Default deny: only explicitly approved public program files are tracked.
+# This is a guard for local Git; web uploads and force-add can bypass it.
+/*
+!/.gitignore
+!/README.md
+!/.nojekyll
+!/index.html
+!/app.js
+!/style.css
+!/manifest.webmanifest
+!/sw.js
+!/icon-192.png
+!/icon-512.png
