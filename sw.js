@@ -1,1 +1,13 @@
-const CACHE='little-journey-1.0.5';const FILES=['./','./index.html','./style.css','./app.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'}))))));self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('little-journey-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin||!FILES.some(f=>new URL(f,self.registration.scope).href===u.href))return;e.respondWith(caches.open(CACHE).then(c=>c.match(e.request)).then(r=>r||fetch(e.request)));});
+const VERSION='1.0.6',CACHE='little-journey-'+VERSION;
+const FILES=['./','./index.html','./style.css','./app.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const urls=FILES.map(f=>new URL(f,self.registration.scope).href);
+self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(urls.map(u=>new Request(u,{cache:'reload'})));await self.skipWaiting()})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{await Promise.all((await caches.keys()).filter(k=>k.startsWith('little-journey-')&&k!==CACHE).map(k=>caches.delete(k)));await self.clients.claim()})()));
+self.addEventListener('fetch',e=>{
+ const u=new URL(e.request.url); if(e.request.method!=='GET'||u.origin!==location.origin)return;
+ u.search='';u.hash='';const key=u.href;
+ if(!urls.includes(key))return;
+ e.respondWith((async()=>{const c=await caches.open(CACHE);const cached=await c.match(key);if(cached)return cached;
+ const res=await fetch(e.request);if(res.ok)await c.put(key,res.clone());return res})());
+});
+self.addEventListener('message',e=>{if(e.data?.type!=='OFFLINE_STATUS'||!e.ports[0])return;e.waitUntil((async()=>{const c=await caches.open(CACHE);const ready=(await Promise.all(urls.map(u=>c.match(u)))).every(Boolean);e.ports[0].postMessage({version:VERSION,ready})})())});
