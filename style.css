@@ -47,3 +47,35 @@ form,fieldset,label{min-width:0;max-width:100%}form input:not([type=checkbox]):n
 .pack-diagram .pack-zone{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:0;min-width:0;padding:2px;background:#f1ece2;color:#3e3a39;border:1px solid #8e8a83;border-radius:6px;line-height:1.15;font-size:11px;overflow:hidden;text-align:center;box-shadow:0 1px 2px #0002}
 .pack-diagram .pack-zone.active{background:#B9DAA5;color:#284628;border:2px solid #416b35}
 .pack-zone b{font-size:12px}.pack-zone span{overflow-wrap:anywhere}
+
+/* V1.0.8 responsive workspace and touch readability */
+.sync-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.pack-item strong{font-size:1rem}.pack-item small{font-size:.86rem}.pack-status{font-size:.82rem;min-height:44px}
+.pack-diagram .pack-zone{font-size:12px}.pack-diagram .pack-zone b{font-size:13px}
+@media(min-width:1000px){
+ body{max-width:1520px;padding:0 18px}
+ header{padding:14px 20px}
+ main{padding:20px 14px 110px;min-height:75vh}
+ nav{width:min(100%,1520px);padding:8px 18px}
+ .card{padding:18px}
+ .pack-workbench{display:grid;grid-template-columns:155px minmax(300px,1fr) minmax(280px,365px);gap:12px;align-items:start}
+ .pack-workbench>.card{min-width:0;border-width:1.5px;border-radius:14px;padding:12px}
+ .pack-rail{display:grid;gap:7px;position:sticky;top:120px}
+ .pack-rail button{justify-content:flex-start;text-align:left;white-space:normal;font-size:15px;border-width:1px}
+ .pack-work-map{position:sticky;top:120px;max-height:calc(100dvh - 140px);overflow:auto}
+ .pack-table{border-collapse:collapse;width:100%;font-size:15px;table-layout:auto}
+ .pack-table th{text-align:left;background:#f5f1e9;position:sticky;top:0;padding:9px 6px;white-space:nowrap}
+ .pack-table td{border-bottom:1px solid #e8e0d6;padding:9px 6px;vertical-align:middle}
+ .pack-table td:first-child{width:34px}.pack-table td:nth-child(2){min-width:100px}
+ .pack-table td small{display:block}.pack-table td button{font-size:12px;min-height:36px;white-space:normal}
+ .pack-work-list #pack-desktop-results{max-height:68vh;overflow:auto}
+ .pack-work-map .pack-diagram{height:300px}
+ .pack-work-map .pack-diagram.pack-pouch{height:180px}
+ .pack-zone-content{margin-top:20px}.pack-mobile-toggle{display:none}
+ dialog{width:min(560px,90vw)}
+ .calculator-page{max-width:850px}
+}
+@media(max-width:999px){.pack-item{padding:14px 0}.pack-diagram .pack-zone span{font-size:11px}}
+#sync-header{font-size:11px;border-width:1px;padding:4px 7px;min-height:36px;white-space:nowrap}
+#sync-header[hidden]{display:none}
+@media(min-width:1000px){.pack-rail,.pack-work-map{top:0}}
