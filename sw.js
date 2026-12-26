@@ -1,4 +1,4 @@
-const VERSION='1.0.9',CACHE='little-journey-'+VERSION;
+const VERSION='1.0.10',CACHE='little-journey-'+VERSION;
 const FILES=['./','./index.html','./style.css','./app.js','./packing.js','./sync.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 const urls=FILES.map(f=>new URL(f,self.registration.scope).href);
 self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(urls.map(u=>new Request(u,{cache:'reload'})));await self.skipWaiting()})()));
