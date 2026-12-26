@@ -55,8 +55,8 @@ form,fieldset,label{min-width:0;max-width:100%}form input:not([type=checkbox]):n
 @media(min-width:1000px){
  body{max-width:1520px;padding:0 18px}
  header{padding:14px 20px}
- main{padding:20px 14px 110px;min-height:75vh}
- nav{width:min(100%,1520px);padding:8px 18px}
+ main{padding:12px 14px 16px;min-height:0}
+ nav{width:100%;padding:8px 18px calc(8px + env(safe-area-inset-bottom))}
  .card{padding:18px}
  .pack-workbench{display:grid;grid-template-columns:155px minmax(300px,1fr) minmax(280px,365px);gap:12px;align-items:start}
  .pack-workbench>.card{min-width:0;border-width:1.5px;border-radius:14px;padding:12px}
@@ -79,3 +79,28 @@ form,fieldset,label{min-width:0;max-width:100%}form input:not([type=checkbox]):n
 #sync-header{font-size:11px;border-width:1px;padding:4px 7px;min-height:36px;white-space:nowrap}
 #sync-header[hidden]{display:none}
 @media(min-width:1000px){.pack-rail,.pack-work-map{top:0}}
+
+/* V1.0.9: viewport-safe shell; compact hotel cards */
+body{height:100vh;height:100dvh;min-height:0}
+header,#fixedtabs,nav{flex:0 0 auto}
+main{flex:1 1 0;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden}
+.calculator-page main{overflow-y:auto}
+.hotel-heading{padding-bottom:12px;border-bottom:1px solid #e7e0d6;margin-bottom:14px}
+.hotel-heading h2{margin:7px 0 0;font-size:clamp(20px,2.3vw,27px)}
+.hotel-grid{display:grid;gap:14px;align-items:start;grid-template-columns:minmax(0,1fr)}
+.hotel-grid>section{min-width:0}.hotel-location p,.hotel-amenities p{line-height:1.55}
+.hotel-actionbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 0}
+.hotel-actionbar .map-actions{margin:0;gap:8px}.hotel-phone{display:flex;align-items:center;gap:7px;margin-top:10px}.hotel-phone .ui-icon{width:17px;height:17px}
+.hotel-amenities{display:grid;gap:8px}.hotel-amenities h3{margin:0}
+.hotel-amenity{border:1px solid #d8d2c9;border-radius:10px;padding:10px 12px;border-left:4px solid #888}
+.hotel-amenity.provided{background:#f1f7ed;border-left-color:#729966}.hotel-amenity.bring{background:#fff2ed;border-left-color:#db9285}.hotel-amenity.unknown{background:#fff8e7;border-left-color:#c6a548}
+.hotel-card h4{font-size:14px;margin:0 0 5px}.hotel-amenity p:last-child,.hotel-address p:last-child{margin-bottom:0}
+.hotel-info{margin-top:14px}.hotel-info summary{justify-content:flex-start;gap:8px;font-size:14px;color:#6b665d}.hotel-info summary:after{margin-left:auto}.hotel-info summary .ui-icon{width:18px;height:18px}.hotel-info p{font-size:14px;line-height:1.5}
+@media(min-width:1000px){
+ body:not(.packing-page):not(.calculator-page) main>.slide{max-width:1080px;margin-inline:auto}
+ body:not(.packing-page):not(.calculator-page) #fixedtabs>.tabs{max-width:1080px;margin-inline:auto}
+ .hotel-grid{grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr);gap:24px}
+ .hotel-location{padding:5px 4px}.hotel-amenities{padding:5px 0}
+ .hotel-heading{padding-bottom:14px}
+}
+@media(max-height:500px){header{padding-top:3px;padding-bottom:3px}nav{padding-top:3px}nav button{min-height:42px}nav svg{width:20px;height:20px}}
