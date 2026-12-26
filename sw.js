@@ -1,5 +1,5 @@
-const VERSION='1.0.6',CACHE='little-journey-'+VERSION;
-const FILES=['./','./index.html','./style.css','./app.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const VERSION='1.0.7',CACHE='little-journey-'+VERSION;
+const FILES=['./','./index.html','./style.css','./app.js','./packing.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 const urls=FILES.map(f=>new URL(f,self.registration.scope).href);
 self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(urls.map(u=>new Request(u,{cache:'reload'})));await self.skipWaiting()})()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{await Promise.all((await caches.keys()).filter(k=>k.startsWith('little-journey-')&&k!==CACHE).map(k=>caches.delete(k)));await self.clients.claim()})()));
@@ -11,3 +11,4 @@ self.addEventListener('fetch',e=>{
  const res=await fetch(e.request);if(res.ok)await c.put(key,res.clone());return res})());
 });
 self.addEventListener('message',e=>{if(e.data?.type!=='OFFLINE_STATUS'||!e.ports[0])return;e.waitUntil((async()=>{const c=await caches.open(CACHE);const ready=(await Promise.all(urls.map(u=>c.match(u)))).every(Boolean);e.ports[0].postMessage({version:VERSION,ready})})())});
+
