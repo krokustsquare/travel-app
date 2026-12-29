@@ -112,3 +112,26 @@ main{flex:1 1 0;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden}
 .pack-picker-label{min-width:0;overflow-wrap:anywhere}.pack-picker-label strong{display:block;font-size:13px;font-weight:700}.pack-picker-label small{display:block;font-size:11px;line-height:1.35;margin-top:3px;color:#645e56}
 .pack-container-controls{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.pack-container-controls button{font-size:12px;min-height:36px;padding:6px 9px}
 @media(max-width:360px){.pack-picker{grid-template-columns:1fr}}
+
+/* V1.0.11: compact in-between travel legs and nested attraction guides */
+.timeline>.stop-card{margin-bottom:8px}
+.timeline .stop-heading{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;padding:10px 11px;text-align:left}
+.timeline .stop-tags{display:flex;flex-wrap:wrap;min-width:0;gap:5px;flex-shrink:1}
+.timeline .stop-heading h3{overflow-wrap:anywhere;font-size:16px;line-height:1.35}
+.stop-time,.stop-guide-count{display:block;color:#71685f;line-height:1.4;font-size:12px}
+.stop-guide-count{color:#476b7a}
+.travel-leg{position:relative;margin:1px 0 9px;padding:0;border:0;background:transparent;min-width:0;color:#625e57}
+.travel-leg:before{content:'';position:absolute;left:-17px;top:15px;width:7px;height:7px;border:1px solid #a8a097;border-radius:50%;background:var(--paper)}
+.travel-leg-heading{display:grid;min-width:0;gap:3px;padding:7px 9px;text-align:left;background:#f1eee8;border-radius:8px;flex:1}
+.travel-leg-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;line-height:1.4}
+.travel-leg-meta>.ui-icon{width:16px;height:16px;flex:0 0 16px;color:#777168}
+.travel-duration{font-weight:650;color:#4f4942;margin-left:2px}
+.travel-leg-route{font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+.travel-detail summary{padding-right:5px}
+.travel-detail summary:after{font-size:15px;color:#8b8278}
+.travel-leg .stop-body{padding:5px 8px;font-size:12px}
+.stop-highlights{margin:10px 0 3px;border-top:1px solid #e5dfd6;padding-top:9px}
+.stop-highlights h4{margin:0 0 8px;font-size:13px;color:#5b6a66}
+.highlight-item{padding:8px 10px;border-left:3px solid var(--green);background:#f5f7f2;border-radius:6px;margin:0 0 6px;overflow-wrap:anywhere}
+.highlight-heading{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.highlight-heading strong{font-size:14px}.highlight-item small{display:block;margin-top:4px}.highlight-item p{margin:4px 0;font-size:13px}
