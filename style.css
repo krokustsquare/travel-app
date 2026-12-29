@@ -176,3 +176,7 @@ dialog.map-plan-modal{width:min(98vw,620px);max-height:94dvh;padding:10px;border
 .nearby-actions .ui-icon{width:14px;height:14px;flex:none}
 @media(max-width:480px){.nearby-place{grid-template-columns:76px minmax(0,1fr);gap:9px}.nearby-actions .nearby-map-link{padding:6px 7px}}
 @media(min-width:700px){.nearby-place{grid-template-columns:130px minmax(0,1fr);gap:15px}.nearby-main h5{font-size:18px}.nearby-main p{font-size:14px}}
+
+/* V1.0.15: separate destination opening hours from time spent */
+.timeline .stop-hours{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px;align-items:start;border-left:3px solid #76a69d;background:#f1f6f2;border-radius:5px;padding:6px 8px;font-size:12px;line-height:1.4;color:#365a4f;text-align:left;overflow-wrap:anywhere}
+.timeline .stop-hours span:first-child{font-weight:700;white-space:nowrap}
