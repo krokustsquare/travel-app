@@ -1,0 +1,82 @@
+'use strict';
+// Generic offline, private illustrated itinerary. All destination content comes from imported records.
+const mapKinds={entry:['🚪','集合／入口','#735da6'],animal:['🐼','動物','#3b7753'],ride:['🎢','遊樂','#326e9a'],food:['🍴','美食','#b06525'],shop:['🛍️','購物','#b64d70'],tax:['🧾','退稅','#695b9c']};
+let mapView=null;
+function mapImageOK(a){return !!a&&typeof a.data==='string'&&/^data:image\/(webp|png|jpeg|gif);base64,[A-Za-z0-9+/=]+$/.test(a.data)}
+function validateMapPlan(r){
+ if(r.mapPlan===undefined)return;
+ const p=r.mapPlan,isText=t=>typeof t==='string',pct=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=100;
+ if(!p||!validId(p.dayId)||!isText(p.stopTitle)||!p.stopTitle.trim()||!Number.isFinite(p.width)||!Number.isFinite(p.height)||p.width<=0||p.height<=0||!Number.isInteger(p.image)||!mapImageOK(r.attachments?.[p.image])||!Array.isArray(p.points)||!p.points.length||p.points.length>60)throw Error('園區地圖格式錯誤');
+ const ids=new Set();
+ for(const a of p.points){
+  if(!a||!validId(a.id)||ids.has(a.id)||!isText(a.title)||!a.title.trim()||!Object.hasOwn(mapKinds,a.kind)||!pct(a.x)||!pct(a.y)||!Array.isArray(a.photos||[])||(a.photos||[]).some(k=>!k||!Number.isInteger(k.index)||!mapImageOK(r.attachments?.[k.index])||(k.crop!==undefined&&(!Array.isArray(k.crop)||k.crop.length!==4||!k.crop.every(pct)||k.crop[2]<=0||k.crop[3]<=0||k.crop[0]+k.crop[2]>100||k.crop[1]+k.crop[3]>100))))throw Error('地圖站點／照片格式錯誤');
+  ids.add(a.id);
+ }
+ if(r.mapProgress!==undefined&&(!r.mapProgress||typeof r.mapProgress!=='object'||Array.isArray(r.mapProgress)||Object.entries(r.mapProgress).some(([k,v])=>!ids.has(k)||typeof v!=='boolean')))throw Error('地圖完成狀態格式錯誤');
+}
+function plansForStop(dayId,x){return (project()?.records||[]).filter(r=>r.mapPlan?.dayId===dayId&&r.mapPlan.stopTitle===x.title)}
+function mapLauncher(r){return '<button type="button" class="map-launch" data-action="mapplanopen:'+esc(r.id)+'">'+uiIcon('map')+'<span>開啟園區地圖<small> '+r.mapPlan.points.length+' 個站點 · '+r.mapPlan.points.filter(a=>r.mapProgress?.[a.id]).length+' 已完成</small></span>'+uiIcon('right')+'</button>'}
+function thumbContent(a,crop,alt){
+ if(!mapImageOK(a))return '';
+ if(!crop)return '<img src="'+esc(a.data)+'" alt="'+esc(alt||a.name)+'" loading="lazy">';
+ const [x,y,w,h]=crop;
+ return '<span class="mp-crop" style="--cx:'+(-x/w*100)+'%;--cy:'+(-y/h*100)+'%;--cw:'+(100/w*100)+'%;--ch:'+(100/h*100)+'%"><img src="'+esc(a.data)+'" alt="'+esc(alt||a.name)+'" loading="lazy"></span>';
+}
+function guideThumbnail(r){
+ const i=(r.attachments||[]).findIndex(mapImageOK);
+ if(i>=0)return '<button class="guide-thumb" data-action="showatt:'+esc(r.id)+':'+i+'">'+thumbContent(r.attachments[i],null,r.title)+'<span>查看預覽圖</span>'+uiIcon('expand')+'</button>';
+ for(const plan of project()?.records||[]){if(!plan.mapPlan)continue;const point=plan.mapPlan.points.find(a=>a.recordId===r.id),photo=point?.photos?.[0];if(photo)return '<button class="guide-thumb" data-action="mapplanopen:'+esc(plan.id)+':'+esc(point.id)+'">'+thumbContent(plan.attachments[photo.index],photo.crop,photo.label)+'<span>查看預覽圖及園區位置</span>'+uiIcon('map')+'</button>'}
+ return '';
+}
+function mpRecord(){return mapView&&get(mapView.id)}
+function mpPoint(r){return r.mapPlan.points.find(a=>a.id===mapView.selected)||r.mapPlan.points[0]}
+function mpKind(a){return mapKinds[a.kind]}
+function mpIndex(r,a){return r.mapPlan.points.indexOf(a)+1}
+function mpThumb(r,a,i){const item=a.photos?.[i];return item?'<button class="mp-thumb" data-action="mapplanphoto:'+esc(a.id)+':'+i+'" aria-label="放大 '+esc(item.label||r.attachments[item.index].name)+'">'+thumbContent(r.attachments[item.index],item.crop,item.label)+'<span>'+esc(item.label||r.attachments[item.index].name)+'</span></button>':''}
+function mpDetails(r,a){
+ const n=mpIndex(r,a),[icon,kind,color]=mpKind(a),done=!!r.mapProgress?.[a.id],photos=a.photos||[];
+ return '<div class="mp-detail-head"><span class="mp-number" style="--pin:'+color+'">'+n+'</span><div><small>'+esc(a.area||kind)+(a.mapNo?' · 地圖 '+esc(a.mapNo)+' 號':'')+'</small><h3>'+esc(a.title)+'</h3></div>'+button(done?'✓ 已完成':'標記完成','mapplandone:'+a.id,done?'active':'')+'</div>'+
+  '<div class="mp-tags">'+tag(icon+' '+kind,'gray')+(a.priority?tag(a.priority,a.priority==='指定必做'?'green':'gray'):'')+(a.time?tag('⏰ '+a.time,'yellow'):'')+'</div>'+
+  (a.warning?'<div class="mp-alert">'+esc(a.warning)+'</div>':'')+(a.ko?'<p class="mp-ko">'+esc(a.ko)+'</p>':'')+(a.price?'<strong class="mp-price">'+esc(a.price)+'</strong>':'')+
+  (photos.length?'<div class="mp-thumbs">'+photos.map((_,i)=>mpThumb(r,a,i)).join('')+'</div>':'')+
+  (a.note?txt(a.note):'')+(a.transfer?'<div class="mp-transfer">'+uiIcon('walk')+' '+esc(a.transfer)+'</div>':'')+
+  (a.url?link('當日營運資訊',a.url):'')+
+  '<div class="mp-next">'+(n>1?button('← 上一站','mapplanselect:'+r.mapPlan.points[n-2].id):'<span></span>')+(n<r.mapPlan.points.length?button('下一站 →','mapplanselect:'+r.mapPlan.points[n].id,'primary'):'')+'</div>';
+}
+function mpMapBody(r){
+ const p=r.mapPlan,points=p.points,selected=mpPoint(r).id,shown=a=>mapView.filter==='all'||mapView.filter===a.kind||a.id===selected;
+ return '<div class="mp-toolbar">'+button('−','mapplanzoom:out')+'<span>'+Math.round(mapView.zoom*100)+'%</span>'+button('＋','mapplanzoom:in')+button('全圖','mapplanzoom:reset')+'</div>'+
+ '<div class="mp-map-window '+(mapView.zoom===1?'mp-overview':'')+'" tabindex="0" aria-label="園區地圖，可拖曳捲動"><div class="mp-map-stage" style="width:'+mapView.zoom*100+'%;aspect-ratio:'+p.width+'/'+p.height+'"><img class="mp-map-image" src="'+esc(r.attachments[p.image].data)+'" alt="園區原始地圖"><svg aria-hidden="true" class="mp-route" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="'+points.map(a=>a.x+','+a.y).join(' ')+'" fill="none" stroke="#293d49" stroke-dasharray="1.2 1.1" stroke-width=".5" vector-effect="non-scaling-stroke"/></svg>'+
+ points.filter(shown).map(a=>{const [ic,,color]=mpKind(a);return '<button class="mp-pin '+(selected===a.id?'selected ':'')+(r.mapProgress?.[a.id]?'complete':'')+'" style="left:'+a.x+'%;top:'+a.y+'%;--pin:'+color+'" data-action="mapplanselect:'+esc(a.id)+'" aria-label="第 '+mpIndex(r,a)+' 站 '+esc(a.title)+'" aria-pressed="'+(selected===a.id)+'"><b>'+mpIndex(r,a)+'</b><span>'+ic+'</span></button>'}).join('')+
+ '</div></div><small class="mp-map-disclaimer">編號為建議順序；虛線僅代表站點串接，位置為示意，並非實際步道路徑。</small>'+
+ '<div class="mp-legend">'+[['all','全部'],...Object.entries(mapKinds).filter(([k])=>points.some(a=>a.kind===k)).map(([k,[ic,n]])=>[k,ic+' '+n])].map(([k,label])=>button(label,'mapplanfilter:'+k,mapView.filter===k?'active':'')).join('')+'</div>';
+}
+function mpSequence(r){return '<div class="mp-sequence">'+r.mapPlan.points.map((a,i)=>{
+ const [icon,,color]=mpKind(a),photo=a.photos?.[0];
+ return '<button class="mp-seq-row '+(a.id===mapView.selected?'selected':'')+'" data-action="mapplanselect:'+esc(a.id)+'" aria-pressed="'+(a.id===mapView.selected)+'"><span class="mp-number" style="--pin:'+color+'">'+(r.mapProgress?.[a.id]?'✓':i+1)+'</span>'+(photo?'<span class="mp-seq-image">'+thumbContent(r.attachments[photo.index],photo.crop,photo.label)+'</span>':'<span class="mp-seq-icon">'+icon+'</span>')+'<span class="mp-seq-copy"><strong>'+esc(a.title)+'</strong><small>'+esc(a.area||'')+(a.time?' · '+esc(a.time):'')+'</small></span>'+uiIcon('right')+'</button>';
+ }).join('')+'</div>'}
+function mpShell(r){
+ const p=r.mapPlan;
+ show('<section class="mp-shell"><div class="mp-heading"><div><small>'+esc(p.date||'')+'</small><h2>'+esc(r.title)+'</h2></div><span class="mp-progress">'+p.points.filter(a=>r.mapProgress?.[a.id]).length+'/'+p.points.length+'</span></div>'+
+ (p.alert?'<div class="mp-alert">'+esc(p.alert)+'</div>':'')+
+ '<div class="mp-tabs">'+button('🗺 地圖','mapplanmode:map',mapView.mode==='map'?'active':'')+button('☷ 順序','mapplanmode:sequence',mapView.mode==='sequence'?'active':'')+'</div><div id="mp-body">'+(mapView.mode==='map'?mpMapBody(r):mpSequence(r))+'</div><section class="mp-detail" id="mp-detail" aria-live="polite">'+mpDetails(r,mpPoint(r))+'</section>'+
+ (p.note?detail('行程與時間配置',txt(p.note)):'')+'</section>');
+ modal.classList.add('map-plan-modal');
+}
+function mpUpdate(r,{body=false,detail=true}={}){
+ if(body){let vp=$('.mp-map-window'),l=vp?.scrollLeft||0,t=vp?.scrollTop||0;$('#mp-body').innerHTML=mapView.mode==='map'?mpMapBody(r):mpSequence(r);if(mapView.mode==='map'){vp=$('.mp-map-window');vp.scrollLeft=l;vp.scrollTop=t}}
+ else modal.querySelectorAll('[data-action^="mapplanselect:"]').forEach(b=>{const id=b.dataset.action.split(':')[1],a=r.mapPlan.points.find(x=>x.id===id);if(!a)return;const selected=id===mapView.selected;b.classList.toggle('selected',selected);b.setAttribute('aria-pressed',String(selected));if(b.classList.contains('mp-pin'))b.classList.toggle('complete',!!r.mapProgress?.[id])});
+ if(detail)$('#mp-detail').innerHTML=mpDetails(r,mpPoint(r));
+ $('.mp-progress').textContent=r.mapPlan.points.filter(a=>r.mapProgress?.[a.id]).length+'/'+r.mapPlan.points.length;
+}
+async function mapPlanAction(cmd,id,v){
+ if(cmd==='mapplanopen'){let r=get(id);if(!r?.mapPlan)return toast('找不到園區地圖');mapView={id,mode:'map',selected:r.mapPlan.points.some(a=>a.id===v)?v:r.mapPlan.points[0].id,zoom:1,filter:'all'};mpShell(r);modal.scrollTop=0;return}
+ const r=mpRecord();if(!r?.mapPlan)return toast('找不到園區地圖');
+ if(cmd==='mapplanmode'){mapView.mode=id==='sequence'?'sequence':'map';mpShell(r);return}
+ if(cmd==='mapplanselect'){if(!r.mapPlan.points.some(a=>a.id===id))return;mapView.selected=id;mpUpdate(r,{body:mapView.filter!=='all'&&mapView.mode==='map'});$('#mp-detail').scrollIntoView({block:'nearest',behavior:'auto'});return}
+ if(cmd==='mapplanzoom'){mapView.zoom=id==='reset'?1:Math.min(3,Math.max(1,mapView.zoom+(id==='in'?.5:-.5)));mpUpdate(r,{body:true,detail:false});return}
+ if(cmd==='mapplanfilter'){mapView.filter=id==='all'||Object.hasOwn(mapKinds,id)?id:'all';mpUpdate(r,{body:true,detail:false});return}
+ if(cmd==='mapplandone'){if(!r.mapPlan.points.some(a=>a.id===id))return;r.mapProgress??={};r.mapProgress[id]=!r.mapProgress[id];await persist();mpUpdate(r,{body:true});render();return}
+ if(cmd==='mapplanphoto'){const a=r.mapPlan.points.find(p=>p.id===id),photo=a?.photos?.[Number(v)];if(!photo)return;show('<div class="mp-photo"><h2>'+esc(photo.label||a.title)+'</h2><div class="mp-photo-image">'+thumbContent(r.attachments[photo.index],photo.crop,photo.label)+'</div>'+button('返回地圖／順序','mapplanback','primary')+'</div>');modal.classList.add('map-plan-modal');modal.scrollTop=0;return}
+ if(cmd==='mapplanback'){mpShell(r);return}
+}
