@@ -1,6 +1,6 @@
 'use strict';
 // Generic offline, private illustrated itinerary. All destination content comes from imported records.
-const mapKinds={entry:['🚪','集合／入口','#735da6'],animal:['🐼','動物','#3b7753'],ride:['🎢','遊樂','#326e9a'],food:['🍴','美食','#b06525'],shop:['🛍️','購物','#b64d70'],tax:['🧾','退稅','#695b9c']};
+const mapKinds={entry:['🚪','集合／入口','#735da6'],animal:['🐼','動物','#3b7753'],ride:['🎢','遊樂','#326e9a'],food:['🍴','美食','#b06525'],shop:['🛍️','購物','#b64d70'],tax:['🧾','退稅','#42545d']};
 let mapView=null;
 function mapImageOK(a){return !!a&&typeof a.data==='string'&&/^data:image\/(webp|png|jpeg|gif);base64,[A-Za-z0-9+/=]+$/.test(a.data)}
 function validateMapPlan(r){
@@ -47,9 +47,9 @@ function mpMapBody(r){
  const p=r.mapPlan,points=p.points,selected=mpPoint(r).id,shown=a=>mapView.filter==='all'||mapView.filter===a.kind||a.id===selected;
  return '<div class="mp-toolbar">'+button('−','mapplanzoom:out')+'<span>'+Math.round(mapView.zoom*100)+'%</span>'+button('＋','mapplanzoom:in')+button('全圖','mapplanzoom:reset')+'</div>'+
  '<div class="mp-map-window '+(mapView.zoom===1?'mp-overview':'')+'" tabindex="0" aria-label="園區地圖，可拖曳捲動"><div class="mp-map-stage" style="width:'+mapView.zoom*100+'%;aspect-ratio:'+p.width+'/'+p.height+'"><img class="mp-map-image" src="'+esc(r.attachments[p.image].data)+'" alt="園區原始地圖"><svg aria-hidden="true" class="mp-route" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="'+points.map(a=>a.x+','+a.y).join(' ')+'" fill="none" stroke="#293d49" stroke-dasharray="1.2 1.1" stroke-width=".5" vector-effect="non-scaling-stroke"/></svg>'+
- points.filter(shown).map(a=>{const [ic,,color]=mpKind(a);return '<button class="mp-pin '+(selected===a.id?'selected ':'')+(r.mapProgress?.[a.id]?'complete':'')+'" style="left:'+a.x+'%;top:'+a.y+'%;--pin:'+color+'" data-action="mapplanselect:'+esc(a.id)+'" aria-label="第 '+mpIndex(r,a)+' 站 '+esc(a.title)+'" aria-pressed="'+(selected===a.id)+'"><b>'+mpIndex(r,a)+'</b><span>'+ic+'</span></button>'}).join('')+
+ points.filter(shown).map(a=>{const [,,color]=mpKind(a);return '<button class="mp-pin '+(selected===a.id?'selected ':'')+(r.mapProgress?.[a.id]?'complete':'')+'" style="left:'+a.x+'%;top:'+a.y+'%;--pin:'+color+'" data-action="mapplanselect:'+esc(a.id)+'" aria-label="第 '+mpIndex(r,a)+' 站 '+esc(a.title)+'" aria-pressed="'+(selected===a.id)+'"><b>'+mpIndex(r,a)+'</b></button>'}).join('')+
  '</div></div><small class="mp-map-disclaimer">編號為建議順序；虛線僅代表站點串接，位置為示意，並非實際步道路徑。</small>'+
- '<div class="mp-legend">'+[['all','全部'],...Object.entries(mapKinds).filter(([k])=>points.some(a=>a.kind===k)).map(([k,[ic,n]])=>[k,ic+' '+n])].map(([k,label])=>button(label,'mapplanfilter:'+k,mapView.filter===k?'active':'')).join('')+'</div>';
+ '<div class="mp-legend">'+[['all','全部',null],...Object.entries(mapKinds).filter(([k])=>points.some(a=>a.kind===k)).map(([k,[,n,color]])=>[k,n,color])].map(([k,label,color])=>'<button type="button" class="'+(mapView.filter===k?'active':'')+'" data-action="mapplanfilter:'+esc(k)+'" aria-pressed="'+(mapView.filter===k)+'">'+(color?'<span class="mp-legend-dot" style="--pin:'+color+'" aria-hidden="true"></span>':'')+esc(label)+'</button>').join('')+'</div>';
 }
 function mpSequence(r){return '<div class="mp-sequence">'+r.mapPlan.points.map((a,i)=>{
  const [icon,,color]=mpKind(a),photo=a.photos?.[0];
