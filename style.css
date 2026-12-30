@@ -334,7 +334,7 @@ dialog.map-plan-modal{scroll-padding-top:58px;scroll-padding-bottom:14px}
 /* Daily outfit and forecast */
 .outfit-grid{display:grid;grid-template-columns:minmax(72px,29%) minmax(0,1fr);gap:7px 12px;margin:10px 0 12px;line-height:1.5}.outfit-grid dt{font-size:.85rem;color:#696461}.outfit-grid dd{margin:0;overflow-wrap:anywhere;font-weight:600}.day-outfit h3{margin-bottom:8px}.tabs-weather{flex-wrap:wrap}.tabs-weather button{white-space:nowrap;min-width:0}
 
-/* V1.0.24 — shopping: keep the list in focus, with optional secondary filters. */
+/* V1.0.25 — shopping: keep the list in focus, with optional secondary filters. */
 .shop-controls{display:grid;gap:8px;margin:2px 0 12px;min-width:0}
 .shop-toolbar{display:flex;align-items:center;gap:8px;min-width:0}
 .shop-search{display:flex;flex:1;align-items:center;gap:7px;margin:0;min-width:0;min-height:44px;border:1px solid #d5d0c5;border-radius:12px;padding:0 10px;background:#fff}
@@ -383,3 +383,6 @@ dialog.map-plan-modal{scroll-padding-top:58px;scroll-padding-bottom:14px}
 .shop-row-tags .shop-badge{padding:2px 5px;font-size:10.5px;font-weight:600;line-height:1.35}
 @media(max-width:350px){.shop-area-chip{padding-inline:9px}.shop-filter-toggle{min-width:72px;padding-inline:8px}.shop-filter-panel{gap:8px;padding:9px}.shop-group-body{padding:0 9px}#shop-results .product-row{grid-template-columns:50px minmax(0,1fr) 20px;gap:7px}#shop-results .product-thumb{width:50px;height:50px}}
 @media(prefers-reduced-motion:reduce){.shop-chevron{transition:none}}
+
+/* Avoid duplicate legacy disclosure marks on shopping group summaries. */
+#shop-results .shopping-list>.shop-shop-heading::after{content:none;display:none}
