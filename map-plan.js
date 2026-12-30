@@ -2,6 +2,58 @@
 // Generic offline, private illustrated itinerary. All destination content comes from imported records.
 const mapKinds={entry:['🚪','集合／入口','#735da6'],animal:['🐼','動物','#3b7753'],ride:['🎢','遊樂','#326e9a'],food:['🍴','美食','#b06525'],shop:['🛍️','購物','#b64d70'],tax:['🧾','退稅','#42545d']};
 let mapView=null;
+// Screen-space pin layout only: never alter saved coordinates, route order or completion data.
+let mpObserver=null;
+function mpStopLayout(){if(mpObserver){mpObserver.disconnect();mpObserver=null}}
+function mpPinLayout(points,width,height,diameter){
+ const margin=diameter/2+3, separation=diameter+6, min2=separation*separation, result=[];
+ const clamp=(v,max)=>Math.max(Math.min(margin,max/2),Math.min(Math.max(max-margin,max/2),v));
+ const fits=(x,y)=>result.every(p=>(p.x-x)**2+(p.y-y)**2>=min2-.001);
+ const maxRadius=Math.hypot(width,height);
+ for(const a of points){
+  const ax=a.x*width/100,ay=a.y*height/100;
+  let x=clamp(ax,width),y=clamp(ay,height),found=fits(x,y);
+  // Search outward from the true position and choose the closest available centre.
+  if(!found){
+   let best=null;
+   for(let radius=4;radius<=maxRadius+4&&!best;radius+=4){
+    const samples=Math.max(16,Math.ceil(radius*Math.PI/3));
+    for(let k=0;k<samples;k++){
+     const angle=2*Math.PI*k/samples,cx=clamp(ax+radius*Math.cos(angle),width),cy=clamp(ay+radius*Math.sin(angle),height);
+     if(!fits(cx,cy))continue;
+     const d=(cx-ax)**2+(cy-ay)**2;
+     if(!best||d<best.d)best={x:cx,y:cy,d};
+    }
+   }
+   if(best){x=best.x;y=best.y;found=true}
+  }
+  result.push({id:a.id,ax,ay,x,y,crowded:!found});
+ }
+ return result;
+}
+function mpLayoutPins(stage,r){
+ const width=stage.clientWidth,height=stage.clientHeight,pins=[...stage.querySelectorAll('.mp-pin')];
+ if(!width||!height||!pins.length)return;
+ const ids=new Set(pins.map(b=>b.dataset.action.split(':')[1])),points=r.mapPlan.points.filter(p=>ids.has(p.id));
+ const diameter=pins[0].offsetWidth||23,layout=mpPinLayout(points,width,height,diameter),byId=new Map(layout.map(a=>[a.id,a]));
+ for(const b of pins){const a=byId.get(b.dataset.action.split(':')[1]);if(!a)continue;b.style.left=(a.x/width*100)+'%';b.style.top=(a.y/height*100)+'%'}
+ const leaders=stage.querySelector('.mp-pin-leaders');
+ if(leaders){
+  leaders.setAttribute('viewBox','0 0 '+width+' '+height);
+  // Draw a fine connector only for visibly displaced markers, anchored at the original map coordinate.
+  leaders.innerHTML=layout.filter(a=>Math.hypot(a.x-a.ax,a.y-a.ay)>4).map(a=>'<line x1="'+a.ax.toFixed(2)+'" y1="'+a.ay.toFixed(2)+'" x2="'+a.x.toFixed(2)+'" y2="'+a.y.toFixed(2)+'"/><circle cx="'+a.ax.toFixed(2)+'" cy="'+a.ay.toFixed(2)+'" r="2.2"/>').join('');
+ }
+ const warning=stage.closest('.mp-map-window')?.nextElementSibling;
+ if(warning?.classList.contains('mp-crowding'))warning.hidden=!layout.some(p=>p.crowded);
+}
+function mpBindLayout(r){
+ mpStopLayout();
+ const stage=$('.mp-map-stage');if(!stage)return;
+ const run=()=>{if(stage.isConnected)mpLayoutPins(stage,r)};
+ run();
+ if(typeof ResizeObserver!=='undefined'){mpObserver=new ResizeObserver(run);mpObserver.observe(stage)}
+}
+
 function mapImageOK(a){return !!a&&typeof a.data==='string'&&/^data:image\/(webp|png|jpeg|gif);base64,[A-Za-z0-9+/=]+$/.test(a.data)}
 function validateMapPlan(r){
  if(r.mapPlan===undefined)return;
@@ -73,37 +125,72 @@ function mpDetails(r,a){
 function mpMapBody(r){
  const p=r.mapPlan,points=p.points,selected=mpPoint(r).id,shown=a=>mapView.filter==='all'||mapView.filter===a.kind||a.id===selected;
  return '<div class="mp-toolbar">'+button('−','mapplanzoom:out')+'<span>'+Math.round(mapView.zoom*100)+'%</span>'+button('＋','mapplanzoom:in')+button('全圖','mapplanzoom:reset')+'</div>'+
- '<div class="mp-map-window '+(mapView.zoom===1?'mp-overview':'')+'" tabindex="0" aria-label="園區地圖，可拖曳捲動"><div class="mp-map-stage" style="width:'+mapView.zoom*100+'%;aspect-ratio:'+p.width+'/'+p.height+'"><img class="mp-map-image" src="'+esc(r.attachments[p.image].data)+'" alt="園區原始地圖"><svg aria-hidden="true" class="mp-route" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="'+points.map(a=>a.x+','+a.y).join(' ')+'" fill="none" stroke="#293d49" stroke-dasharray="1.2 1.1" stroke-width=".5" vector-effect="non-scaling-stroke"/></svg>'+
+ '<div class="mp-map-window '+(mapView.zoom===1?'mp-overview':'')+'" tabindex="0" aria-label="園區地圖，可放大捲動"><div class="mp-map-stage" style="width:'+mapView.zoom*100+'%;aspect-ratio:'+p.width+'/'+p.height+';--mp-ratio:'+(p.width/p.height)+'"><img class="mp-map-image" src="'+esc(r.attachments[p.image].data)+'" alt="園區原始地圖"><svg aria-hidden="true" class="mp-route" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="'+points.map(a=>a.x+','+a.y).join(' ')+'" fill="none" stroke="#293d49" stroke-dasharray="1.2 1.1" stroke-width=".5" vector-effect="non-scaling-stroke"/></svg><svg aria-hidden="true" class="mp-pin-leaders"></svg>'+
  points.filter(shown).map(a=>{const [,,color]=mpKind(a);return '<button class="mp-pin '+(selected===a.id?'selected ':'')+(r.mapProgress?.[a.id]?'complete':'')+'" style="left:'+a.x+'%;top:'+a.y+'%;--pin:'+color+'" data-action="mapplanselect:'+esc(a.id)+'" aria-label="第 '+mpIndex(r,a)+' 站 '+esc(a.title)+'" aria-pressed="'+(selected===a.id)+'"><b>'+mpIndex(r,a)+'</b></button>'}).join('')+
- '</div></div><small class="mp-map-disclaimer">編號為建議順序；虛線僅代表站點串接，位置為示意，並非實際步道路徑。</small>'+
+ '</div></div><small class="mp-crowding" hidden>站點過於密集，可放大地圖或依分類篩選。</small><small class="mp-map-disclaimer">編號為建議順序；短線連到原標記位置，虛線為站點串接，並非實際步道路徑。</small>'+
  '<div class="mp-legend">'+[['all','全部',null],...Object.entries(mapKinds).filter(([k])=>points.some(a=>a.kind===k)).map(([k,[,n,color]])=>[k,n,color])].map(([k,label,color])=>'<button type="button" class="'+(mapView.filter===k?'active':'')+'" data-action="mapplanfilter:'+esc(k)+'" aria-pressed="'+(mapView.filter===k)+'">'+(color?'<span class="mp-legend-dot" style="--pin:'+color+'" aria-hidden="true"></span>':'')+esc(label)+'</button>').join('')+'</div>';
 }
+function mpDetailSection(r,a){return '<section class="mp-detail" id="mp-detail" aria-live="polite">'+mpDetails(r,a)+'</section>'}
 function mpSequence(r){return '<div class="mp-sequence">'+r.mapPlan.points.map((a,i)=>{
- const [icon,,color]=mpKind(a),photo=a.photos?.[0];
- return '<button class="mp-seq-row '+(a.id===mapView.selected?'selected':'')+'" data-action="mapplanselect:'+esc(a.id)+'" aria-pressed="'+(a.id===mapView.selected)+'"><span class="mp-number" style="--pin:'+color+'">'+(r.mapProgress?.[a.id]?'✓':i+1)+'</span>'+(photo?'<span class="mp-seq-image">'+thumbContent(r.attachments[photo.index],photo.crop,photo.label)+'</span>':'<span class="mp-seq-icon">'+icon+'</span>')+'<span class="mp-seq-copy"><strong>'+esc(a.title)+'</strong><small>'+esc(a.area||'')+(a.time?' · '+esc(a.time):'')+'</small></span>'+uiIcon('right')+'</button>';
+ const [icon,,color]=mpKind(a),photo=a.photos?.[0],selected=a.id===mapView.selected,expanded=selected&&mapView.sequenceExpanded;
+ return '<div class="mp-seq-item"><button class="mp-seq-row '+(selected?'selected':'')+'" data-action="mapplanseqselect:'+esc(a.id)+'" aria-expanded="'+!!expanded+'"><span class="mp-number" style="--pin:'+color+'">'+(r.mapProgress?.[a.id]?'✓':i+1)+'</span>'+(photo?'<span class="mp-seq-image">'+thumbContent(r.attachments[photo.index],photo.crop,photo.label)+'</span>':'<span class="mp-seq-icon">'+icon+'</span>')+'<span class="mp-seq-copy"><strong>'+esc(a.title)+'</strong><small>'+esc(a.area||'')+(a.time?' · '+esc(a.time):'')+'</small></span>'+uiIcon(expanded?'up':'down')+'</button>'+(expanded?mpDetailSection(r,a):'')+'</div>';
  }).join('')+'</div>'}
 function mpShell(r){
- const p=r.mapPlan;
+ const p=r.mapPlan, mapMode=mapView.mode==='map';
  show('<section class="mp-shell"><div class="mp-heading"><div><small>'+esc(p.date||'')+'</small><h2>'+esc(r.title)+'</h2></div><span class="mp-progress">'+p.points.filter(a=>r.mapProgress?.[a.id]).length+'/'+p.points.length+'</span></div>'+
  (p.alert?'<div class="mp-alert">'+esc(p.alert)+'</div>':'')+
- '<div class="mp-tabs">'+button('🗺 地圖','mapplanmode:map',mapView.mode==='map'?'active':'')+button('☷ 順序','mapplanmode:sequence',mapView.mode==='sequence'?'active':'')+'</div><div id="mp-body">'+(mapView.mode==='map'?mpMapBody(r):mpSequence(r))+'</div><section class="mp-detail" id="mp-detail" aria-live="polite">'+mpDetails(r,mpPoint(r))+'</section>'+
- (p.note?detail('行程與時間配置',txt(p.note)):'')+'</section>');
+ '<div class="mp-tabs">'+button('🗺 地圖','mapplanmode:map',mapMode?'active':'')+button('☷ 順序','mapplanmode:sequence',!mapMode?'active':'')+'</div><div id="mp-body">'+(mapMode?mpMapBody(r):mpSequence(r))+'</div>'+(mapMode?mpDetailSection(r,mpPoint(r)):'')+
+ (p.note?detail('行程與時間配置',txt(p.note)):'')+'</section>',button(mapMode?'返回地圖':'返回順序','mapplanbody'));
  modal.classList.add('map-plan-modal');
+ if(mapMode)mpBindLayout(r);
 }
-function mpUpdate(r,{body=false,detail=true}={}){
- if(body){let vp=$('.mp-map-window'),l=vp?.scrollLeft||0,t=vp?.scrollTop||0;$('#mp-body').innerHTML=mapView.mode==='map'?mpMapBody(r):mpSequence(r);if(mapView.mode==='map'){vp=$('.mp-map-window');vp.scrollLeft=l;vp.scrollTop=t}}
- else modal.querySelectorAll('[data-action^="mapplanselect:"]').forEach(b=>{const id=b.dataset.action.split(':')[1],a=r.mapPlan.points.find(x=>x.id===id);if(!a)return;const selected=id===mapView.selected;b.classList.toggle('selected',selected);b.setAttribute('aria-pressed',String(selected));if(b.classList.contains('mp-pin'))b.classList.toggle('complete',!!r.mapProgress?.[id])});
- if(detail)$('#mp-detail').innerHTML=mpDetails(r,mpPoint(r));
+function mpUpdate(r,{body=false,detail=true,zoom=false}={}){
+ if(mapView.mode==='sequence'){
+  if(body||detail)$('#mp-body').innerHTML=mpSequence(r);
+ }else{
+  if(body){
+   let vp=$('.mp-map-window'),oldStage=$('.mp-map-stage'),l=vp?.scrollLeft||0,t=vp?.scrollTop||0;
+   const cx=oldStage?.clientWidth?Math.max(0,Math.min(1,(l+vp.clientWidth/2)/oldStage.clientWidth)):.5,cy=oldStage?.clientHeight?Math.max(0,Math.min(1,(t+vp.clientHeight/2)/oldStage.clientHeight)):.5;
+   $('#mp-body').innerHTML=mpMapBody(r);mpBindLayout(r);vp=$('.mp-map-window');
+   const stage=$('.mp-map-stage');
+   if(mapView.zoom===1){vp.scrollLeft=0;vp.scrollTop=0}
+   else if(zoom){vp.scrollLeft=cx*stage.clientWidth-vp.clientWidth/2;vp.scrollTop=cy*stage.clientHeight-vp.clientHeight/2}
+   else{vp.scrollLeft=l;vp.scrollTop=t}
+  }else modal.querySelectorAll('.mp-pin').forEach(b=>{const id=b.dataset.action.split(':')[1],selected=id===mapView.selected;b.classList.toggle('selected',selected);b.setAttribute('aria-pressed',String(selected));b.classList.toggle('complete',!!r.mapProgress?.[id])});
+  if(detail)$('#mp-detail').innerHTML=mpDetails(r,mpPoint(r));
+ }
  $('.mp-progress').textContent=r.mapPlan.points.filter(a=>r.mapProgress?.[a.id]).length+'/'+r.mapPlan.points.length;
 }
+function mpScrollDetail(){const h=$('#mp-detail .mp-detail-head');if(h)h.scrollIntoView({block:'start',behavior:'auto'})}
 async function mapPlanAction(cmd,id,v){
- if(cmd==='mapplanopen'){let r=get(id);if(!r?.mapPlan)return toast('找不到園區地圖');mapView={id,mode:'map',selected:r.mapPlan.points.some(a=>a.id===v)?v:r.mapPlan.points[0].id,zoom:1,filter:'all'};mpShell(r);modal.scrollTop=0;return}
+ if(cmd==='mapplanopen'){let r=get(id);if(!r?.mapPlan)return toast('找不到園區地圖');mapView={id,mode:'map',selected:r.mapPlan.points.some(a=>a.id===v)?v:r.mapPlan.points[0].id,zoom:1,filter:'all',sequenceExpanded:false};mpShell(r);return}
  const r=mpRecord();if(!r?.mapPlan)return toast('找不到園區地圖');
- if(cmd==='mapplanmode'){mapView.mode=id==='sequence'?'sequence':'map';mpShell(r);return}
- if(cmd==='mapplanselect'){if(!r.mapPlan.points.some(a=>a.id===id))return;mapView.selected=id;mpUpdate(r,{body:mapView.filter!=='all'&&mapView.mode==='map'});$('#mp-detail').scrollIntoView({block:'nearest',behavior:'auto'});return}
- if(cmd==='mapplanzoom'){mapView.zoom=id==='reset'?1:Math.min(3,Math.max(1,mapView.zoom+(id==='in'?.5:-.5)));mpUpdate(r,{body:true,detail:false});return}
+ if(cmd==='mapplanmode'){mapView.mode=id==='sequence'?'sequence':'map';mapView.sequenceExpanded=false;mpShell(r);return}
+ if(cmd==='mapplanbody'){
+  if(mapView.mode==='sequence'){mapView.sequenceExpanded=false;mpUpdate(r,{body:true});const row=modal.querySelector('.mp-seq-row.selected');(row||$('#mp-body')).scrollIntoView({block:'nearest',behavior:'auto'})}
+  else $('.mp-tabs').scrollIntoView({block:'start',behavior:'auto'});
+  return;
+ }
+ if(cmd==='mapplanselect'||cmd==='mapplanseqselect'){
+  if(!r.mapPlan.points.some(a=>a.id===id))return;
+  if(mapView.mode==='sequence'){
+   const collapse=cmd==='mapplanseqselect'&&mapView.selected===id&&mapView.sequenceExpanded;
+   mapView.selected=id;mapView.sequenceExpanded=!collapse;mpUpdate(r,{body:true});
+   if(collapse)modal.querySelector('.mp-seq-row.selected')?.scrollIntoView({block:'nearest',behavior:'auto'});
+   else mpScrollDetail();
+  }else{mapView.selected=id;mpUpdate(r,{body:mapView.filter!=='all'});mpScrollDetail()}
+  return;
+ }
+ if(cmd==='mapplanzoom'){mapView.zoom=id==='reset'?1:Math.min(3,Math.max(1,mapView.zoom+(id==='in'?.5:-.5)));mpUpdate(r,{body:true,detail:false,zoom:true});return}
  if(cmd==='mapplanfilter'){mapView.filter=id==='all'||Object.hasOwn(mapKinds,id)?id:'all';mpUpdate(r,{body:true,detail:false});return}
  if(cmd==='mapplandone'){if(!r.mapPlan.points.some(a=>a.id===id))return;r.mapProgress??={};r.mapProgress[id]=!r.mapProgress[id];await persist();mpUpdate(r,{body:true});render();return}
- if(cmd==='mapplanphoto'){const a=r.mapPlan.points.find(p=>p.id===id),photo=a?.photos?.[Number(v)];if(!photo)return;show('<div class="mp-photo"><h2>'+esc(photo.label||a.title)+'</h2><div class="mp-photo-image">'+thumbContent(r.attachments[photo.index],photo.crop,photo.label)+'</div>'+button('返回地圖／順序','mapplanback','primary')+'</div>');modal.classList.add('map-plan-modal');modal.scrollTop=0;return}
- if(cmd==='mapplanback'){mpShell(r);return}
+ if(cmd==='mapplanphoto'){
+  const a=r.mapPlan.points.find(p=>p.id===id),photo=a?.photos?.[Number(v)];if(!photo)return;
+  const vp=$('.mp-map-window');mapView.photoReturn={scroll:modal.scrollTop,left:vp?.scrollLeft||0,top:vp?.scrollTop||0};
+  show('<div class="mp-photo"><h2>'+esc(photo.label||a.title)+'</h2><div class="mp-photo-image">'+thumbContent(r.attachments[photo.index],photo.crop,photo.label)+'</div></div>',button('返回'+(mapView.mode==='map'?'地圖':'順序'),'mapplanback','primary'));
+  modal.classList.add('map-plan-modal');return
+ }
+ if(cmd==='mapplanback'){
+  const saved=mapView.photoReturn;mpShell(r);if(saved){const vp=$('.mp-map-window');if(vp){vp.scrollLeft=saved.left;vp.scrollTop=saved.top}modal.scrollTop=saved.scroll;delete mapView.photoReturn}return;
+ }
 }
