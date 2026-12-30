@@ -14,13 +14,22 @@ function validateMapPlan(r){
  }
  if(r.mapProgress!==undefined&&(!r.mapProgress||typeof r.mapProgress!=='object'||Array.isArray(r.mapProgress)||Object.entries(r.mapProgress).some(([k,v])=>!ids.has(k)||typeof v!=='boolean')))throw Error('地圖完成狀態格式錯誤');
 }
-// Append new photos while splitting a single existing itinerary point. Never replace existing attachments or completion states.
+// Validate all point edits together before applying. Preserve existing attachments and completion states.
 function prepareMapSplit(record,op){
- if(!record?.mapPlan||!op.expectedPoint||!validId(op.expectedPoint.id)||!Array.isArray(op.points)||op.points.length<2||op.points.length>20||!Array.isArray(op.attachments)||op.attachments.length>30||op.attachments.some(a=>!a||typeof a.name!=='string'||!mapImageOK(a)))throw Error('地圖拆分格式錯誤');
+ if(op.additionalEdits!==undefined&&(!Array.isArray(op.additionalEdits)||op.additionalEdits.length>9))throw Error('附加地圖更新格式錯誤');
+ let changes=prepareMapSplitOne(record,op),ids=new Set([op.expectedPoint.id]);
+ for(const edit of op.additionalEdits||[]){
+  if(!edit?.expectedPoint||ids.has(edit.expectedPoint.id))throw Error('地圖站點重複更新');
+  ids.add(edit.expectedPoint.id);changes=prepareMapSplitOne({...record,...changes},edit);
+ }
+ return changes;
+}
+function prepareMapSplitOne(record,op){
+ if(!record?.mapPlan||!op.expectedPoint||!validId(op.expectedPoint.id)||!Array.isArray(op.points)||op.points.length<1||op.points.length>20||!Array.isArray(op.attachments)||op.attachments.length>30||op.attachments.some(a=>!a||typeof a.name!=='string'||!mapImageOK(a)))throw Error('地圖拆分格式錯誤');
  const p=record.mapPlan,at=p.points.findIndex(a=>a.id===op.expectedPoint.id),point=p.points[at];
  const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
  if(at<0||JSON.stringify(canonical(point))!==JSON.stringify(canonical(op.expectedPoint)))throw Error('原地圖站點不存在或已修改，請確認版本後再匯入，未變更任何資料。');
- if(record.mapProgress?.[point.id]===true)throw Error('原合併站點已標記完成，請先取消該站完成狀態，再拆分為獨立設施，避免誤標。');
+ if(op.points.length>1&&record.mapProgress?.[point.id]===true)throw Error('原合併站點已標記完成，請先取消該站完成狀態，再拆分為獨立設施，避免誤標。');
  if(op.points[0]?.id!==point.id)throw Error('地圖拆分必須保留原站點 ID');
  const base=record.attachments?.length||0;
  const newPoints=op.points.map(a=>{
