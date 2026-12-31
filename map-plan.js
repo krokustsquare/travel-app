@@ -56,6 +56,7 @@ function mpBindLayout(r){
 
 function mapImageOK(a){return !!a&&typeof a.data==='string'&&/^data:image\/(webp|png|jpeg|gif);base64,[A-Za-z0-9+/=]+$/.test(a.data)}
 function validateMapPlan(r){
+ if(r.mapTransport!==undefined){const t=r.mapTransport,valid=(s,n)=>typeof s==='string'&&s.trim()&&s.length<=n;if(!r.mapPlan||!t||!Array.isArray(t.routes)||t.routes.length>20||t.routes.some(a=>!a||!valid(a.title,100)||!valid(a.route,200)||!valid(a.note,500))||!Array.isArray(t.legs)||t.legs.length>60||t.legs.some(a=>!a||!validId(a.pointId)||!valid(a.text,500))||new Set(t.legs.map(a=>a.pointId)).size!==t.legs.length)throw Error('園區交通格式錯誤')}
  if(r.mapPlan===undefined)return;
  const p=r.mapPlan,isText=t=>typeof t==='string',pct=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=100;
  if(!p||!validId(p.dayId)||!isText(p.stopTitle)||!p.stopTitle.trim()||!Number.isFinite(p.width)||!Number.isFinite(p.height)||p.width<=0||p.height<=0||!Number.isInteger(p.image)||!mapImageOK(r.attachments?.[p.image])||!Array.isArray(p.points)||!p.points.length||p.points.length>60)throw Error('園區地圖格式錯誤');
@@ -112,13 +113,16 @@ function mpPoint(r){return r.mapPlan.points.find(a=>a.id===mapView.selected)||r.
 function mpKind(a){return mapKinds[a.kind]}
 function mpIndex(r,a){return r.mapPlan.points.indexOf(a)+1}
 function mpThumb(r,a,i){const item=a.photos?.[i];return item?'<button class="mp-thumb" data-action="mapplanphoto:'+esc(a.id)+':'+i+'" aria-label="放大 '+esc(item.label||r.attachments[item.index].name)+'">'+thumbContent(r.attachments[item.index],item.crop,item.label)+'<span>'+esc(item.label||r.attachments[item.index].name)+'</span></button>':''}
+function mpTransportText(r,a){return r.mapTransport?.legs.find(x=>x.pointId===a.id)?.text||''}
+function mpSharedPhoto(a){let item=a.recordId&&get(a.recordId);return validNearbyPhoto(item?.productPhoto)?item:null}
+function mpSharedThumb(a){let item=mpSharedPhoto(a);return item?'<button type="button" class="mp-thumb" data-action="mapplansharedphoto:'+esc(item.id)+'"><img src="'+esc(item.productPhoto)+'" alt="'+esc(item.title)+'"><span>餐點參考照片</span></button>':''}
 function mpDetails(r,a){
  const n=mpIndex(r,a),[icon,kind,color]=mpKind(a),done=!!r.mapProgress?.[a.id],photos=a.photos||[];
  return '<div class="mp-detail-head"><span class="mp-number" style="--pin:'+color+'">'+n+'</span><div><small>'+esc(a.area||kind)+(a.mapNo?' · 地圖 '+esc(a.mapNo)+' 號':'')+'</small><h3>'+esc(a.title)+'</h3></div>'+button(done?'✓ 已完成':'標記完成','mapplandone:'+a.id,done?'active':'')+'</div>'+
   '<div class="mp-tags">'+tag(icon+' '+kind,'gray')+(a.priority?tag(a.priority,a.priority==='指定必做'?'green':'gray'):'')+(a.time?tag('⏰ '+a.time,'yellow'):'')+'</div>'+
   (a.warning?'<div class="mp-alert">'+esc(a.warning)+'</div>':'')+(a.ko?'<p class="mp-ko">'+esc(a.ko)+'</p>':'')+(a.price?'<strong class="mp-price">'+esc(a.price)+'</strong>':'')+
-  (photos.length?'<div class="mp-thumbs">'+photos.map((_,i)=>mpThumb(r,a,i)).join('')+'</div>':'')+
-  (a.note?txt(a.note):'')+(a.transfer?'<div class="mp-transfer">'+uiIcon('walk')+' '+esc(a.transfer)+'</div>':'')+
+  (photos.length||mpSharedPhoto(a)?'<div class="mp-thumbs">'+mpSharedThumb(a)+photos.map((_,i)=>mpThumb(r,a,i)).join('')+'</div>':'')+
+  (a.note?txt(a.note):'')+((mpTransportText(r,a)||a.transfer)?'<div class="mp-transfer">'+uiIcon(mpTransportText(r,a)?'map':'walk')+' '+esc(mpTransportText(r,a)||a.transfer)+'</div>':'')+
   (a.url?link('當日營運資訊',a.url):'')+
   '<div class="mp-next">'+(n>1?button('← 上一站','mapplanselect:'+r.mapPlan.points[n-2].id):'<span></span>')+(n<r.mapPlan.points.length?button('下一站 →','mapplanselect:'+r.mapPlan.points[n].id,'primary'):'')+'</div>';
 }
@@ -132,13 +136,13 @@ function mpMapBody(r){
 }
 function mpDetailSection(r,a){return '<section class="mp-detail" id="mp-detail" aria-live="polite">'+mpDetails(r,a)+'</section>'}
 function mpSequence(r){return '<div class="mp-sequence">'+r.mapPlan.points.map((a,i)=>{
- const [icon,,color]=mpKind(a),photo=a.photos?.[0],selected=a.id===mapView.selected,expanded=selected&&mapView.sequenceExpanded;
- return '<div class="mp-seq-item"><button class="mp-seq-row '+(selected?'selected':'')+'" data-action="mapplanseqselect:'+esc(a.id)+'" aria-expanded="'+!!expanded+'"><span class="mp-number" style="--pin:'+color+'">'+(r.mapProgress?.[a.id]?'✓':i+1)+'</span>'+(photo?'<span class="mp-seq-image">'+thumbContent(r.attachments[photo.index],photo.crop,photo.label)+'</span>':'<span class="mp-seq-icon">'+icon+'</span>')+'<span class="mp-seq-copy"><strong>'+esc(a.title)+'</strong><small>'+esc(a.area||'')+(a.time?' · '+esc(a.time):'')+'</small></span>'+uiIcon(expanded?'up':'down')+'</button>'+(expanded?mpDetailSection(r,a):'')+'</div>';
+ const [icon,,color]=mpKind(a),photo=a.photos?.[0],shared=mpSharedPhoto(a),selected=a.id===mapView.selected,expanded=selected&&mapView.sequenceExpanded;
+ return '<div class="mp-seq-item">'+(mpTransportText(r,a)?'<div class="mp-leg">'+uiIcon('map')+'<span>'+esc(mpTransportText(r,a))+'</span></div>':'')+'<button class="mp-seq-row '+(selected?'selected':'')+'" data-action="mapplanseqselect:'+esc(a.id)+'" aria-expanded="'+!!expanded+'"><span class="mp-number" style="--pin:'+color+'">'+(r.mapProgress?.[a.id]?'✓':i+1)+'</span>'+(shared?'<span class="mp-seq-image"><img src="'+esc(shared.productPhoto)+'" alt="'+esc(shared.title)+'"></span>':photo?'<span class="mp-seq-image">'+thumbContent(r.attachments[photo.index],photo.crop,photo.label)+'</span>':'<span class="mp-seq-icon">'+icon+'</span>')+'<span class="mp-seq-copy"><strong>'+esc(a.title)+'</strong><small>'+esc(a.area||'')+(a.time?' · '+esc(a.time):'')+'</small></span>'+uiIcon(expanded?'up':'down')+'</button>'+(expanded?mpDetailSection(r,a):'')+'</div>';
  }).join('')+'</div>'}
 function mpShell(r){
  const p=r.mapPlan, mapMode=mapView.mode==='map';
  show('<section class="mp-shell"><div class="mp-heading"><div><small>'+esc(p.date||'')+'</small><h2>'+esc(r.title)+'</h2></div><span class="mp-progress">'+p.points.filter(a=>r.mapProgress?.[a.id]).length+'/'+p.points.length+'</span></div>'+
- (p.alert?'<div class="mp-alert">'+esc(p.alert)+'</div>':'')+
+ (p.alert?'<div class="mp-alert">'+esc(p.alert)+'</div>':'')+(r.mapTransport?.routes.length?detail('園區交通｜免費索道車／纜車',r.mapTransport.routes.map(a=>'<div class="mp-transport-route"><strong>'+esc(a.title)+'</strong><small>'+esc(a.route)+'</small><p>'+esc(a.note)+'</p></div>').join('')+'<small>依當日營運、排隊及集合時間調整，不必為搭乘而繞路。</small>'):'')+
  '<div class="mp-tabs">'+button('🗺 地圖','mapplanmode:map',mapMode?'active':'')+button('☷ 順序','mapplanmode:sequence',!mapMode?'active':'')+'</div><div id="mp-body">'+(mapMode?mpMapBody(r):mpSequence(r))+'</div>'+(mapMode?mpDetailSection(r,mpPoint(r)):'')+
  (p.note?detail('行程與時間配置',txt(p.note)):'')+'</section>',button(mapMode?'返回地圖':'返回順序','mapplanbody'));
  modal.classList.add('map-plan-modal');
@@ -184,6 +188,7 @@ async function mapPlanAction(cmd,id,v){
  if(cmd==='mapplanzoom'){mapView.zoom=id==='reset'?1:Math.min(3,Math.max(1,mapView.zoom+(id==='in'?.5:-.5)));mpUpdate(r,{body:true,detail:false,zoom:true});return}
  if(cmd==='mapplanfilter'){mapView.filter=id==='all'||Object.hasOwn(mapKinds,id)?id:'all';mpUpdate(r,{body:true,detail:false});return}
  if(cmd==='mapplandone'){if(!r.mapPlan.points.some(a=>a.id===id))return;r.mapProgress??={};r.mapProgress[id]=!r.mapProgress[id];await persist();mpUpdate(r,{body:true});render();return}
+ if(cmd==='mapplansharedphoto'){const item=get(id);if(!validNearbyPhoto(item?.productPhoto))return;const vp=$('.mp-map-window');mapView.photoReturn={scroll:modal.scrollTop,left:vp?.scrollLeft||0,top:vp?.scrollTop||0};show('<div class="mp-photo"><h2>'+esc(item.title)+'</h2><div class="mp-photo-image"><img src="'+esc(item.productPhoto)+'" alt="'+esc(item.title)+'"></div></div>',button('返回'+(mapView.mode==='map'?'地圖':'順序'),'mapplanback','primary'));modal.classList.add('map-plan-modal');return}
  if(cmd==='mapplanphoto'){
   const a=r.mapPlan.points.find(p=>p.id===id),photo=a?.photos?.[Number(v)];if(!photo)return;
   const vp=$('.mp-map-window');mapView.photoReturn={scroll:modal.scrollTop,left:vp?.scrollLeft||0,top:vp?.scrollTop||0};
