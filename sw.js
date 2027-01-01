@@ -15,3 +15,5 @@ self.addEventListener('message',e=>{if(e.data?.type!=='OFFLINE_STATUS'||!e.ports
 // V1.0.34: publish verified merchant-first payment guide.
 // V1.0.34: publish emart24 coupon and branch guide.
 // V1.0.35: payment Q&A and shared reward cap accounting.
+
+// Deploy verified V1.0.35 payment Q&A.
