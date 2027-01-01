@@ -447,3 +447,22 @@ dialog.map-plan-modal{scroll-padding-top:58px;scroll-padding-bottom:14px}
 .kr-order>div{display:grid;gap:4px;padding:10px;background:#f8f6ef;border-radius:12px;min-width:0}
 .kr-order .kr-pay-chip{justify-self:start}
 .kr-order b,.kr-order small{overflow-wrap:anywhere}
+
+
+/* V1.0.37: compact checklist and in-context guides */
+.bag-progress-card{padding:12px}
+.bag-progress-head,.bag-progress-footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bag-progress-head h3{margin:0}.bag-progress-head b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bag-progress-card progress{display:block;width:100%;margin:9px 0;height:9px}
+.bag-progress-footer .bag-defaults{min-height:36px;padding:5px 10px;font-size:13px;white-space:nowrap;border-width:1px}
+.bag-progress-footer small{white-space:nowrap}.bag-group.card.thin{padding:4px 10px;margin-bottom:6px}
+.bag-group summary{min-height:42px;padding:2px 0;gap:8px}.bag-group summary span{flex:1;min-width:0}.bag-group summary small{white-space:nowrap}
+.bag-group details[open]{padding-bottom:6px}.bag-group .check{margin:0;padding:5px 0;min-height:37px}
+.bag-carry-link,.kr-seven-link{width:100%;max-width:100%;min-height:40px;border:1px solid #b7c8a6;background:#edf4e8;border-radius:10px;text-align:left;justify-content:flex-start;padding:8px;font-size:13px;margin:6px 0;white-space:normal}
+.bag-carry-link span,.kr-seven-link span{flex:1;min-width:0;overflow-wrap:anywhere}.bag-carry-link svg,.kr-seven-link svg{width:18px;height:18px;flex:none}
+.kr-store-table .kr-seven-link{padding:4px;font-size:11px;min-height:32px}.kr-store-table .kr-seven-link svg{display:none}
+dialog.kr-seven-full{position:fixed;inset:0;width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;padding:12px;overflow:auto}
+.kr-seven-image{display:block;width:min(100%,720px);height:auto;margin:0 auto}
+.kr-grand-sale{margin:8px 0;padding:12px;border:1px solid #d7b76c;border-radius:12px;background:#fff6dc;min-width:0}
+.kr-grand-sale h3{margin:5px 0;line-height:1.4}.kr-grand-sale p{margin:6px 0;font-size:14px;overflow-wrap:anywhere}
+.kr-sale-checks{border-top:1px solid #ddcba7;margin-top:8px;padding-top:4px}.kr-sale-checks .check{display:flex;gap:8px;align-items:center;min-height:42px;margin:0;white-space:normal}.kr-sale-checks .check input{flex:none}.kr-sale-checks .check span{min-width:0}
