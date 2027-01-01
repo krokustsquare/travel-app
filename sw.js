@@ -1,4 +1,4 @@
-const VERSION='1.0.37',CACHE='little-journey-'+VERSION;
+const VERSION='1.0.38',CACHE='little-journey-'+VERSION;
 const FILES=['./','./index.html','./style.css','./app.js','./rewards.js','./seven-guide.js','./map-plan.js','./packing.js','./sync.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 const urls=FILES.map(f=>new URL(f,self.registration.scope).href);
 self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(urls.map(u=>new Request(u,{cache:'reload'})));await self.skipWaiting()})()));
@@ -21,4 +21,4 @@ self.addEventListener('message',e=>{if(e.data?.type!=='OFFLINE_STATUS'||!e.ports
 // V1.0.36: payment order reminder and local carry-card packing list.
 
 
-// V1.0.37: packing layout, offline payment image and Myeongdong coupon reminder.
+// V1.0.38: packing layout, offline payment image and Myeongdong coupon reminder.
