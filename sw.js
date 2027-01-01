@@ -1,4 +1,4 @@
-const VERSION='1.0.32',CACHE='little-journey-'+VERSION;
+const VERSION='1.0.33',CACHE='little-journey-'+VERSION;
 const FILES=['./','./index.html','./style.css','./app.js','./rewards.js','./map-plan.js','./packing.js','./sync.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 const urls=FILES.map(f=>new URL(f,self.registration.scope).href);
 self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(urls.map(u=>new Request(u,{cache:'reload'})));await self.skipWaiting()})()));
@@ -11,4 +11,4 @@ self.addEventListener('fetch',e=>{
  const res=await fetch(e.request);if(res.ok)await c.put(key,res.clone());return res})());
 });
 self.addEventListener('message',e=>{if(e.data?.type!=='OFFLINE_STATUS'||!e.ports[0])return;e.waitUntil((async()=>{const c=await caches.open(CACHE);const ready=(await Promise.all(urls.map(u=>c.match(u)))).every(Boolean);e.ports[0].postMessage({version:VERSION,ready})})())});
-// V1.0.32: refresh Pages deployment for the verified release.
+// V1.0.33: refresh Pages deployment for the verified release.
