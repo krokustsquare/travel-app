@@ -11,6 +11,4 @@ self.addEventListener('fetch',e=>{
  const res=await fetch(e.request);if(res.ok)await c.put(key,res.clone());return res})());
 });
 self.addEventListener('message',e=>{if(e.data?.type!=='OFFLINE_STATUS'||!e.ports[0])return;e.waitUntil((async()=>{const c=await caches.open(CACHE);const ready=(await Promise.all(urls.map(u=>c.match(u)))).every(Boolean);e.ports[0].postMessage({version:VERSION,ready})})())});
-
-
-
+// V1.0.32: refresh Pages deployment for the verified release.
