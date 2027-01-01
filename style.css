@@ -425,3 +425,5 @@ dialog.map-plan-modal{scroll-padding-top:58px;scroll-padding-bottom:14px}
 .kr-store-table .kr-payment-cell>.kr-status{display:inline-block;margin-top:4px}
 .kr-bind{margin-bottom:8px}.kr-bind ul{padding-left:22px;margin:5px 0 8px;font-size:13px;line-height:1.65}
 @media(max-width:360px){.kr-store-table .kr-payment-cell b{font-size:11px}.kr-store-table th:nth-child(1){width:30%}.kr-store-table th:nth-child(2){width:40%}.kr-store-table th:nth-child(3){width:30%}}
+
+.kr-emart-guide{margin:8px 0 10px;min-width:0}.kr-emart-guide summary{gap:8px;overflow-wrap:anywhere}.kr-emart-guide summary b{min-width:0;overflow-wrap:anywhere}.kr-coupon-hint{display:block;color:#39634b;font-size:10px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
