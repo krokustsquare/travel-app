@@ -94,19 +94,38 @@ function krCalc(rule,amount,used){
  let bonus=parts.reduce((sum,b)=>sum+Math.min(amount,b.remaining)*b.p/100,0),gross=amount*rule.base/100+bonus;
  return {remaining,gross,net:gross-amount*.015,rate:amount?gross/amount*100:nextRate,nextRate,after,parts}
 }
-function krCandidates(p,merchant,amount,date,exclude='',accept='any'){let group=krGroup(merchant);return krRules.filter(r=>date>='2027-01-01'&&date<=r.end&&(r.group==='all'||r.group===group)&&!(accept==='physical'&&r.pay==='LINE Pay')&&!(accept==='lp'&&r.pay!=='LINE Pay')&&krRuleEnabled(p,r)).map(r=>({r,...krCalc(r,amount,krUsed(p,r,date,exclude))})).sort((a,b)=>b.rate-a.rate)}
+function krCandidates(p,merchant,amount,date,exclude='',accept='any'){let group=krGroup(merchant);return krRules.filter(r=>date>='2027-01-01'&&date<=r.end&&(r.group==='all'||r.group===group)&&!(accept==='physical'&&r.pay==='LINE Pay')&&!(accept==='lp'&&r.pay!=='LINE Pay')&&krRuleEnabled(p,r)).map(r=>({r,...krCalc(r,amount,krUsed(p,r,date,exclude))})).sort((a,b)=>Math.abs(b.rate-a.rate)>1e-7?b.rate-a.rate:(b.remaining-a.remaining)||0)}
 function krDate(p){let t=today();return t<p.start?p.start:t>p.end?p.end:t}
 function krNumber(n){return Number.isFinite(n)?fmt(n):'無上限'}
 function krRuleLabel(r){return r.card+(r.group==='gs25'?'・GS25':'')+(r.id==='lai-food'?'・吃喝':r.id==='lai-shop'?'・購物':'')}
-function krAdvice(p,merchant,amount,date,exclude='',accept='any',interactive=false){let candidates=krCandidates(p,merchant,amount,date,exclude,accept);if(!candidates.length)return '<p class="muted">沒有適用的已確認方案，請使用現金或確認店家付款方式。</p>';return candidates.map((x,i)=>'<div class="kr-option '+(i===0?'kr-best':'')+'"><div class="row"><b>'+esc(krRuleLabel(x.r))+'</b><strong>'+x.rate.toFixed(2).replace(/\.?0+$/,'')+'%</strong></div><div class="kr-pay">'+esc(x.r.pay)+'</div><small>下一段剩 NT$'+krNumber(x.remaining)+(Number(p.rate)>0&&Number.isFinite(x.remaining)?'／約 ₩'+fmt(x.remaining*p.rate):'')+'；下一段用完後 '+x.after.toFixed(2).replace(/\.?0+$/,'')+'%；全部加碼用完 '+x.r.base+'%'+(amount>0?' · 預估淨回饋 NT$'+fmt(x.net):'')+'</small><small>'+esc(x.r.note)+'</small>'+(interactive?'<button type="button" data-kr-pick="'+x.r.id+'">使用此方案</button>':'')+'</div>').join('')}
+function krAdvice(p,merchant,amount,date,exclude='',accept='any',interactive=false){let candidates=krCandidates(p,merchant,amount,date,exclude,accept);if(!candidates.length)return '<p class="muted">沒有適用的已確認方案，請使用現金或確認店家付款方式。</p>';return candidates.map((x,i)=>'<div class="kr-option '+(i===0?'kr-best':'')+'"><div class="row"><b>'+esc(krRuleLabel(x.r))+'</b><strong>'+x.rate.toFixed(2).replace(/\.?0+$/,'')+'%</strong></div><div class="kr-pay">'+esc(x.r.pay)+'</div>'+krStatusMarkup(p,x)+'<small>下一段剩 NT$'+krNumber(x.remaining)+(Number(p.rate)>0&&Number.isFinite(x.remaining)?'／約 ₩'+fmt(x.remaining*p.rate):'')+'；下一段用完後 '+x.after.toFixed(2).replace(/\.?0+$/,'')+'%；全部加碼用完 '+x.r.base+'%'+(amount>0?' · 預估淨回饋 NT$'+fmt(x.net):'')+'</small><small>'+esc(x.r.note)+'</small>'+(interactive?'<button type="button" data-kr-pick="'+x.r.id+'">使用此方案</button>':'')+'</div>').join('')}
 function krSuggestText(p,title){if(!krActive(p))return'';let group=krGroup(title),x=krCandidates(p,title,0,krDate(p))[0];if(!x)return'';return '<div class="kr-hint">'+tag(group==='unknown'?'一般付款｜門市待確認':'指定品牌｜門市待確認','green')+' '+esc(krRuleLabel(x.r))+' '+x.rate.toFixed(1).replace(/\.0$/,'')+'% · '+esc(x.r.pay)+'</div>'}
+function krStatus(p,x){
+ if(!x||!x.r.bonus.length)return null;
+ if(x.remaining===0)return {text:'加碼額滿',cls:'full'};
+ if(x.parts?.some(b=>b.key&&p.rewardDisabled?.includes(b.key)))return {text:'部分活動已額滿',cls:'warn'};
+ let active=x.parts?.filter(b=>b.remaining>1e-7)||[];
+ if(active.some(b=>b.remaining<=b.cap*100/b.p*.2))return {text:'即將額滿',cls:'warn'};
+ if(x.parts?.some(b=>b.remaining<=1e-7))return {text:'部分加碼已滿',cls:'warn'};
+ return null;
+}
+function krStatusMarkup(p,x){let s=krStatus(p,x);return s?'<span class="kr-status '+s.cls+'">'+esc(s.text)+'</span>':''}
 function krQuickTable(p){
- const stores=[['CU','CU'],['7-Eleven','7-Eleven'],['emart24','emart24'],['GS25','GS25'],['StoryWay','StoryWay'],['Olive Young','Olive Young'],['愛寶樂園（指定門市）','EVERLAND 愛寶樂園'],['樂天百貨（指定門市）','樂天百貨'],['廣藏市場','傳統市場'],['COEX','COEX'],['EDIYA COFFEE','EDIYA COFFEE'],['Egg Drop','Egg Drop'],['DAISO 大創（指定門市）','DAISO 大創'],...krBeautyVisited(p).filter(s=>!['myeongdong-oy','myeongdong-daiso'].includes(s.id)).map(s=>[s.name+'（指定門市）',s.name])];
- const rows=stores.map(([label,merchant])=>{
-  const best=krCandidates(p,merchant,0,krDate(p))[0],lp=best?.r.pay==='LINE Pay',market=merchant==='傳統市場',rate=best?best.rate.toFixed(1).replace(/\.0$/,'')+'%':'—';
-  return '<tr><th scope="row"><button type="button" class="kr-table-store" data-kr-shop="'+esc(merchant)+'">'+esc(label)+'</button></th><td>'+esc(best?.r.card||'—')+(market?'<small>或現金</small>':'')+'</td><td>'+ (best?'<span class="kr-pay-chip '+(lp?'kr-lp':'kr-cardpay')+'">'+(lp?'LINE Pay':'實體／感應')+'</span>':'—')+'</td><td class="kr-rate-cell">'+esc(rate)+(best&&Number.isFinite(best.remaining)&&best.remaining>0&&p.rate?'<small class="kr-cap"><span>剩餘</span><span class="kr-cap-amount">₩'+fmt(best.remaining*p.rate)+'</span></small>':'')+'</td></tr>';
- }).join('');
- return card('<h3>商店付款速查</h3><p class="muted">結帳前看這張表。點商店名稱可比較詳細方案。</p><table class="kr-table"><thead><tr><th scope="col">商店／景點</th><th scope="col">優先卡片</th><th scope="col">支付方式</th><th scope="col">回饋</th></tr></thead><tbody>'+rows+'</tbody></table><small>依已記帳的剩餘額度更新；回饋為目前下一段消費的預估比例。指定門市須接受 LINE Pay，其他店家須可刷卡；市場若不收卡請用現金。加碼活動總量送完為止。</small>','kr-card kr-table-card');
+ const groups=[
+ ['便利商店',[['CU','CU'],['7-Eleven','7-Eleven'],['emart24','emart24'],['GS25','GS25'],['StoryWay','StoryWay']]],
+ ['美妝／藥局／生活用品',[['Olive Young','Olive Young'],['DAISO 大創（指定門市）','DAISO 大創'],...krBeautyVisited(p).filter(s=>!['myeongdong-oy','myeongdong-daiso'].includes(s.id)).map(s=>[s.name+'（指定門市）',s.name])]],
+ ['景點／百貨／購物',[['愛寶樂園（指定門市）','EVERLAND 愛寶樂園'],['樂天百貨（指定門市）','樂天百貨'],['新世界百貨（指定門市）','新世界百貨'],['樂天超市（指定門市）','樂天超市 LOTTE MART'],['COEX','COEX']]],
+ ['餐飲／其他',[['EDIYA COFFEE（指定門市）','EDIYA COFFEE'],['Egg Drop（指定門市）','Egg Drop'],['廣藏市場','傳統市場'],['其他一般商店','一般商店']]]
+ ];
+ let date=krDate(p);
+ const rows=groups.map(([group,stores])=>'<tr class="kr-group-row"><th colspan="3" scope="colgroup">'+esc(group)+'</th></tr>'+stores.map(([label,merchant])=>{
+  const candidates=krCandidates(p,merchant,0,date),best=candidates[0],lp=best?.r.pay==='LINE Pay',market=merchant==='傳統市場',rate=best?best.rate.toFixed(1).replace(/\.0$/,'')+'%':'—';
+  const initial=krCandidates({...p,rewardPrior:{},records:[],rewardDisabled:p.rewardDisabled?.filter(k=>!krGsBuckets.some(b=>b.key===k))},merchant,0,date)[0];
+  const changed=initial&&best&&initial.r.id!==best.r.id&&initial.rate>best.rate+1e-7;
+  const cap=best&&Number.isFinite(best.remaining)&&best.remaining>0?'<small class="kr-cap"><span>剩餘</span><span class="kr-cap-amount">'+(Number(p.rate)>0?'₩'+fmt(best.remaining*p.rate):'NT$'+fmt(best.remaining))+'</span></small>':best&&best.remaining===Infinity?'<small class="kr-cap">無上限</small>':'';
+  return '<tr class="kr-shop-row"><th scope="row"><button type="button" class="kr-table-store" data-kr-shop="'+esc(merchant)+'">'+esc(label)+'</button></th><td class="kr-payment-cell">'+(best?'<span class="kr-pay-chip '+(lp?'kr-lp':'kr-cardpay')+'">'+(lp?'LINE Pay':'實體／感應')+'</span><b>'+esc(best.r.card)+'</b>':'待確認')+(market?'<small>不收卡則用現金</small>':'')+(changed?'<small class="kr-status full">原高回饋已降低，改用此卡</small>':'')+'</td><td class="kr-rate-cell">'+esc(rate)+cap+krStatusMarkup(p,best)+'</td></tr>';
+ }).join('')).join('');
+ return card('<h3>商店付款速查</h3><p class="muted">找到店家，看支付方式與推薦卡片；點店名可比較其他卡片。</p><details class="kr-bind"><summary>出國前 LINE Pay 綁卡清單</summary><ul><li>聯邦賴點卡（預設付款卡）</li><li>中信 LINE Pay VISA</li><li>永豐 DAWAY VISA</li><li>台新 Richart（選擇性備用）</li></ul><small>同意 LINE Pay 行銷資訊提供政策、開啟定位服務。中信 uniopen 帶實體卡，無須為此活動綁定。</small></details><table class="kr-table kr-store-table"><thead><tr><th scope="col">商店／景點</th><th scope="col">如何付款</th><th scope="col">回饋／剩餘</th></tr></thead><tbody>'+rows+'</tbody></table><small>回饋及額度依本月已記帳更新。LINE Pay 指定門市需現場確認；若無法使用 LINE Pay，點店名選擇只收實體／感應卡，比較目前最佳卡片。活動總量送完為止，需手動標記。</small>','kr-card kr-table-card');
 }
 function krGsPanel(p,month,date){
  if(date>'2027-02-28')return '';
