@@ -466,3 +466,21 @@ dialog.kr-seven-full{position:fixed;inset:0;width:100vw;max-width:none;height:10
 .kr-grand-sale{margin:8px 0;padding:12px;border:1px solid #d7b76c;border-radius:12px;background:#fff6dc;min-width:0}
 .kr-grand-sale h3{margin:5px 0;line-height:1.4}.kr-grand-sale p{margin:6px 0;font-size:14px;overflow-wrap:anywhere}
 .kr-sale-checks{border-top:1px solid #ddcba7;margin-top:8px;padding-top:4px}.kr-sale-checks .check{display:flex;gap:8px;align-items:center;min-height:42px;margin:0;white-space:normal}.kr-sale-checks .check input{flex:none}.kr-sale-checks .check span{min-width:0}
+
+/* V1.0.38: touch-sized independent shopping marks and progress */
+.shop-quick-status{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.shop-quick-status button{min-width:0;min-height:40px;padding:6px 2px;font-size:12px;white-space:nowrap;border:1px solid #ded5c9;background:#fffdf8;border-radius:10px;color:var(--ink)}
+.shop-quick-status button.active{background:#f6d27a;border-color:#ba9142;font-weight:750}
+.shop-progress{padding:10px 12px;border:1px solid #ded5c9;border-radius:12px;margin:0 0 10px;background:#fffdf8;display:grid;gap:6px}
+.shop-progress>div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;align-items:center}
+.shop-progress small{color:#85631e}
+.shop-progress progress{width:100%;height:7px;accent-color:#51956e}
+#shop-results .product-row{grid-template-columns:58px minmax(0,1fr) 44px;gap:8px;align-items:center}
+.shop-mark-buttons{display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center}
+.shop-mark-buttons button{width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:1px solid #d4cabe;background:#fffdf8;border-radius:10px;display:grid;place-items:center;color:#81776a;font-size:27px;line-height:1}
+.shop-mark-buttons button.shop-star.selected{background:#fff1cb;border-color:#ca9d43;color:#a56e00}
+.shop-mark-buttons button.shop-check.selected{background:#d9edda;border-color:#77a783;color:#387b4b}
+.shop-mark-buttons button.shop-check:not(.selected) .ui-icon{opacity:.4}
+.shop-bought .product-text strong{color:#6d756d}
+.product-detail>.shop-mark-buttons{flex-direction:row;justify-content:flex-start;margin:8px 0}
+@media(max-width:350px){#shop-results .product-row{grid-template-columns:50px minmax(0,1fr) 44px;gap:6px}.shop-quick-status button{font-size:11px}}
