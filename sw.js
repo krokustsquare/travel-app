@@ -12,3 +12,4 @@ self.addEventListener('fetch',e=>{
 });
 self.addEventListener('message',e=>{if(e.data?.type!=='OFFLINE_STATUS'||!e.ports[0])return;e.waitUntil((async()=>{const c=await caches.open(CACHE);const ready=(await Promise.all(urls.map(u=>c.match(u)))).every(Boolean);e.ports[0].postMessage({version:VERSION,ready})})())});
 // V1.0.33: refresh Pages deployment for the verified release.
+// V1.0.33: publish verified merchant-first payment guide.
