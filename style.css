@@ -413,3 +413,15 @@ dialog.map-plan-modal{scroll-padding-top:58px;scroll-padding-bottom:14px}
 @media(max-width:360px){.kr-table th,.kr-table td{padding-inline:3px}.kr-table .kr-cap{font-size:10px}}
 
 .timeline .stop-detail:not(.travel-detail)>summary::-webkit-details-marker{display:none}
+
+/* V1.0.33: merchant-first quick guide, three columns on phones. */
+.kr-store-table th:nth-child(1){width:30%}.kr-store-table th:nth-child(2){width:40%}.kr-store-table th:nth-child(3){width:30%;text-align:right}
+.kr-store-table .kr-group-row th{background:#eef1e8;color:#43564b;font-size:12px;text-align:left;padding:7px 5px;width:auto;font-weight:800}
+.kr-store-table .kr-payment-cell b{display:block;margin-top:4px;font-size:12px;font-weight:700;overflow-wrap:anywhere}
+.kr-store-table .kr-rate-cell>.kr-status{display:block;margin:4px 0 0 auto;max-width:100%}
+.kr-store-table .kr-cap{justify-content:flex-end}
+.kr-status{display:inline-block;border-radius:5px;padding:2px 4px;font-weight:650;font-size:10px;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+.kr-status.full{background:#f6e2de;color:#943c35}.kr-status.warn{background:#fff0d3;color:#815a20}
+.kr-store-table .kr-payment-cell>.kr-status{display:inline-block;margin-top:4px}
+.kr-bind{margin-bottom:8px}.kr-bind ul{padding-left:22px;margin:5px 0 8px;font-size:13px;line-height:1.65}
+@media(max-width:360px){.kr-store-table .kr-payment-cell b{font-size:11px}.kr-store-table th:nth-child(1){width:30%}.kr-store-table th:nth-child(2){width:40%}.kr-store-table th:nth-child(3){width:30%}}
