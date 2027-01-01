@@ -395,3 +395,21 @@ dialog.map-plan-modal{scroll-padding-top:58px;scroll-padding-bottom:14px}
 
 /* Mobile-first merchant quick reference. */
 .kr-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;line-height:1.4;margin:8px 0 10px}.kr-table th,.kr-table td{text-align:left;vertical-align:middle;padding:9px 4px;border-bottom:1px solid #e5ded4;overflow-wrap:anywhere}.kr-table thead th{font-size:11px;color:#746d63;font-weight:700;background:#f6f1e9}.kr-table th:nth-child(1){width:31%}.kr-table th:nth-child(2){width:29%}.kr-table th:nth-child(3){width:25%}.kr-table th:nth-child(4){width:15%;text-align:right}.kr-table .kr-rate-cell{text-align:right;font-weight:800;color:#285e41;font-variant-numeric:tabular-nums;white-space:nowrap}.kr-table td small{display:block;font-size:11px}.kr-table button.kr-table-store{border:0;border-radius:0;background:transparent;display:block;width:100%;text-align:left;padding:0;min-height:30px;font-size:inherit;line-height:inherit;font-weight:750;color:inherit;white-space:normal;overflow-wrap:anywhere}.kr-pay-chip{display:inline-block;padding:3px 4px;border-radius:6px;font-size:11px;font-weight:700;line-height:1.25;text-align:center}.kr-lp{background:#e0f2dc;color:#23633c}.kr-cardpay{background:#e5eef7;color:#385976}.kr-table-card .muted{font-size:12px}.kr-table-card small{font-size:11px}#kr-comparison{scroll-margin-top:110px}@media(max-width:360px){.kr-table{font-size:12px}.kr-table th,.kr-table td{padding:7px 3px}.kr-pay-chip{font-size:10px}}
+
+/* V1.0.32: fit itinerary meal text and reward amounts on narrow screens. */
+.timeline,.timeline>.stop-card,.timeline .stop-detail,.timeline .stop-body,.daily-meals{min-width:0;max-width:100%}
+.timeline .stop-detail:not(.travel-detail)>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;min-width:0;max-width:100%}
+.timeline .stop-detail:not(.travel-detail)>summary:after{flex-shrink:0}
+.timeline .stop-heading{width:100%;min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:normal}
+.timeline .stop-heading>*{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+.timeline .stop-tags .tag{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.timeline .stop-body p,.daily-meals p,.stop-meal-note{max-width:100%;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;line-height:1.6}
+.daily-meals summary{min-width:0;overflow-wrap:anywhere}
+.kr-table th:nth-child(1){width:27%}.kr-table th:nth-child(2){width:27%}.kr-table th:nth-child(3){width:23%}.kr-table th:nth-child(4){width:23%}
+.kr-table .kr-rate-cell{white-space:normal;overflow-wrap:anywhere}
+.kr-table .kr-cap{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:1px 3px;font-size:clamp(10px,2.8vw,12px);font-weight:500;line-height:1.25;max-width:100%;margin-top:3px}
+.kr-table .kr-cap-amount{max-width:100%;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;white-space:normal}
+.kr-table .kr-pay-chip{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:360px){.kr-table th,.kr-table td{padding-inline:3px}.kr-table .kr-cap{font-size:10px}}
+
+.timeline .stop-detail:not(.travel-detail)>summary::-webkit-details-marker{display:none}
