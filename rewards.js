@@ -187,7 +187,36 @@ function krOtherPanel(p,month,date){
  let cards=krRules.filter(r=>r.group==='all'&&r.bonus.length).map(r=>{let used=krUsed(p,r,date),c=krCalc(krEffectiveRule(p,r),0,used),limit=Math.min(...r.bonus.map(b=>b.cap*100/b.p));return '<div class="kr-option"><div class="row"><b>'+esc(krRuleLabel(r))+'</b><small>'+esc(r.pay)+'</small></div><progress max="'+limit+'" value="'+Math.min(used,limit)+'"></progress><small>剩 NT$'+fmt(c.remaining)+(p.rate?'／約 ₩'+fmt(c.remaining*p.rate):'')+' · 超額 '+krEffectiveRule(p,r).base+'%</small><label>本月 APP 以外已用（台幣）<input type="number" min="0" step="any" data-kr-prior="'+r.id+'" value="'+esc(p.rewardPrior?.[month]?.[r.id]||0)+'"></label><label class="check"><input data-kr-enabled="'+r.id+'" type="checkbox" '+(!p.rewardDisabled?.includes(r.id)?'checked':'')+'>符合條件／納入建議</label></div>'}).join('');
  return card('<details><summary><b>其他回饋額度｜'+month+'</b></summary><small>LINE Pay／VISA 共用額度不因換卡重置；銀行加碼獨立計算。</small>'+buckets+cards+'<small>星展帳單週期與其他共用通路可能影響額度。未確認的其他銀行不列入。</small>'+detail('綁定與使用條件',krRules.map(r=>'<p><b>'+esc(krRuleLabel(r))+'</b> '+esc(r.note)+'</p>').join('')+link('聯邦指定門市','https://activity.ubot.com.tw/aws_act/2027/2027q1linepay_korea/index.htm')+link('中信權益','https://mkt.ctbcbank.com/long/creditcard/N2025052600033_01/search.html')+link('玉山權益','https://event.esunbank.com.tw/credit/unicard/index.html'))+'</details>','kr-card')
 }
-function krGuide(p){if(!krActive(p))return '';let month=krMonth(krDate(p));return krQuestion(p)+card('<details><summary>卡片條件設定</summary><label class="check"><input type="checkbox" id="kr-up-full" '+(p.rewardEnabled?.includes('up-full-base')?'checked':'')+'>玉山已辦電子帳單及玉山帳戶自動扣繳（UP選4.5%）</label><small>未確認前只估3.5%指定通路加碼；現有UP選199點訂閱費不重複扣。</small></details>','kr-card')+krQuickTable(p)+'<details class="kr-card card"><summary><b>GS25 額度及活動設定</b></summary>'+krGsPanel(p,month,krDate(p))+'</details>'+krOtherPanel(p,month,krDate(p))}
+// The packing template only changes the current eligible project's local records.
+const krCarryCards=[
+ {id:'kr-carry-uniopen',title:'中信 uniopen 聯名卡',match:/uniopen|openpoint/},
+ {id:'kr-carry-lai',title:'聯邦賴點卡 VISA',match:/聯邦.*賴點|賴點.*聯邦/},
+ {id:'kr-carry-aov',title:'星展傳說對決聯名卡',match:/星展.*傳說對決|傳說對決/},
+ {id:'kr-carry-up',title:'玉山 Unicard',match:/unicard/}
+];
+function krCarryMatches(p,c){
+ const bagIds=new Set(p.records.filter(r=>r.type==='category'&&r.kind==='bag').map(r=>r.id));
+ return p.records.find(r=>r.type==='task'&&bagIds.has(r.category)&&(r.id===c.id||c.match.test(krNorm(r.title))||(r.packParts||[]).some(x=>c.match.test(krNorm(x.title)))));
+}
+function krEnsureCardPacking(p){
+ if(!krActive(p)||p.krCarryCardsAdded===1)return false;
+ const cats=p.records.filter(r=>r.type==='category'&&r.kind==='bag');
+ if(!cats.length)return false;
+ const missing=krCarryCards.filter(c=>!krCarryMatches(p,c));
+ let category=cats.find(c=>/隨身用品|隨身物品|證件|信用卡/.test(c.title));
+ if(missing.length&&!category){
+  let id='kr-carry-category';while(p.records.some(r=>r.id===id))id+='-new';
+  category={id,type:'category',kind:'bag',title:'隨身用品'};p.records.push(category);
+ }
+ for(const c of missing){let id=c.id;while(p.records.some(r=>r.id===id))id+='-new';p.records.push({id,type:'task',category:category.id,title:c.title,done:false,note:'隨身攜帶，勿放托運行李。'});}
+ p.krCarryCardsAdded=1;return true;
+}
+function krCarryCategory(p,c){return krActive(p)&&krCarryCards.some(x=>krCarryMatches(p,x)?.category===c.id)}
+function krCardReminder(p){
+ let up=krEffectiveRule(p,krRules.find(r=>r.id==='up')).base+3.5;
+ return card('<h3>用卡順序提醒</h3><div class="kr-order"><div><span class="kr-pay-chip kr-cardpay">實體／感應</span><b>中信 uniopen 6%</b><small>額度不足 → 星展傳說對決 5% → 玉山 Unicard UP '+up+'%</small></div><div><span class="kr-pay-chip kr-lp">LINE Pay</span><b>指定店家先聯邦賴點 VISA</b><small>GS25 30%｜吃喝 25%｜購物 8%；再比較永豐 DAWAY、中信 LINE Pay JCB 與實體卡的剩餘回饋。</small></div></div><small>整筆金額與剩餘額度可能改變順序；以結帳問答為準。選韓元（KRW）付款，勿選台幣。LINE Pay 共用額度不因換卡重置。</small><details><summary>攜帶／綁定提醒</summary><b>隨身實體卡（4張）</b><ul>'+krCarryCards.map(c=>'<li>'+esc(c.title)+'</li>').join('')+'</ul><b>LINE Pay 綁定</b><ul><li>聯邦賴點 VISA（首選）</li><li>永豐 DAWAY（備援）</li><li>中信 LINE Pay JCB（備援，不必帶實體）</li></ul><small>uniopen 完成會員連結；確認聯邦電子帳單與 LINE Pay 行銷資訊政策；玉山與星展依已確認自扣資格。活動總量仍須確認。</small>'+button('前往行李準備清單','krcarryopen')+'</details>','kr-card kr-order-card')
+}
+function krGuide(p){if(!krActive(p))return '';let month=krMonth(krDate(p));return krQuestion(p)+krCardReminder(p)+card('<details><summary>卡片條件設定</summary><label class="check"><input type="checkbox" id="kr-up-full" '+(p.rewardEnabled?.includes('up-full-base')?'checked':'')+'>玉山已辦電子帳單及玉山帳戶自動扣繳（UP選4.5%）</label><small>未確認前只估3.5%指定通路加碼；現有UP選199點訂閱費不重複扣。</small></details>','kr-card')+krQuickTable(p)+'<details class="kr-card card"><summary><b>GS25 額度及活動設定</b></summary>'+krGsPanel(p,month,krDate(p))+'</details>'+krOtherPanel(p,month,krDate(p))}
 function krFields(p,r={},merchant=''){if(!krActive(p))return'';return '<section class="kr-expense"><label>商店<input name="rewardMerchant" list="kr-expense-options" value="'+esc(r.rewardMerchant||merchant)+'" placeholder="例如 CU" autocomplete="off"></label><datalist id="kr-expense-options">'+krOptions(p).map(s=>'<option value="'+esc(s)+'"></option>').join('')+'</datalist><label>信用卡回饋方案<select name="rewardRule"><option value="">不追蹤／未確認</option>'+krRules.map(x=>'<option value="'+x.id+'" '+(x.id===r.rewardRule?'selected':'')+'>'+esc(krRuleLabel(x))+' · '+esc(x.pay)+'</option>').join('')+'</select></label><label>實際付款工具<select name="rewardPay"><option value="">未確認</option>'+['實體卡','LINE Pay','Apple Pay','Google Pay','Samsung Pay'].map(x=>'<option '+(x===r.rewardPay?'selected':'')+'>'+x+'</option>').join('')+'</select></label><label>實際請款台幣（入帳後選填）<input name="postedTwd" type="number" min="0" step="any" value="'+esc(r.postedTwd||'')+'"></label><div class="kr-live" aria-live="polite"></div></section>'}
 function krFits(rule,merchant,pay,date){return !!rule&&date>='2027-01-01'&&date<=rule.end&&(rule.group==='all'||rule.group===krGroup(merchant))&&(rule.pay==='LINE Pay'?pay==='LINE Pay':!!pay&&pay!=='LINE Pay'&&rule.pay.includes(pay))}
 function krRefresh(f){if(!f?.querySelector('.kr-live'))return;let p=project(),d=Object.fromEntries(new FormData(f)),date=d.date||today(),value=Number(d.amount||d.actual)||0,rate=Number(d.rate)||Number(p.rate)||0,cur=d.currency||p.currency,amount=Number(d.postedTwd)|| (cur===p.base?value:rate>0?value/rate:0),exclude=f.dataset.form==='purchase'?p.records.find(r=>r.type==='expense'&&r.linked===f.dataset.id)?.id:f.dataset.id,sel=krRules.find(r=>r.id===d.rewardRule),fit=krFits(sel,d.rewardMerchant,d.rewardPay,date);let result=sel?(fit?'<p class="kr-hint">本筆預估回饋 NT$'+fmt(krCalc(krEffectiveRule(p,sel),amount,krUsed(p,sel,date,exclude)).gross)+'（手續費另計）</p>':'<p class="kr-hint">選擇的商店／付款工具不符合此方案，請修改。</p>'):'';f.querySelector('.kr-live').innerHTML=result+'<details open><summary>比較建議付款</summary>'+krAdvice(p,d.rewardMerchant,amount,date,exclude,'any',true)+'</details>'}

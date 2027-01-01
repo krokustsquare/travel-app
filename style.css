@@ -441,3 +441,9 @@ dialog.map-plan-modal{scroll-padding-top:58px;scroll-padding-bottom:14px}
 .kr-answer-line strong{font-size:1.6rem;color:#246544}
 .kr-answer-money{display:grid;gap:3px}
 .kr-answer button{width:100%;box-sizing:border-box}
+
+/* V1.0.36: compact card-order reminders */
+.kr-order{display:grid;gap:10px;margin:10px 0;min-width:0}
+.kr-order>div{display:grid;gap:4px;padding:10px;background:#f8f6ef;border-radius:12px;min-width:0}
+.kr-order .kr-pay-chip{justify-self:start}
+.kr-order b,.kr-order small{overflow-wrap:anywhere}
