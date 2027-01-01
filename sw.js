@@ -1,5 +1,5 @@
-const VERSION='1.0.36',CACHE='little-journey-'+VERSION;
-const FILES=['./','./index.html','./style.css','./app.js','./rewards.js','./map-plan.js','./packing.js','./sync.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const VERSION='1.0.37',CACHE='little-journey-'+VERSION;
+const FILES=['./','./index.html','./style.css','./app.js','./rewards.js','./seven-guide.js','./map-plan.js','./packing.js','./sync.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 const urls=FILES.map(f=>new URL(f,self.registration.scope).href);
 self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(urls.map(u=>new Request(u,{cache:'reload'})));await self.skipWaiting()})()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{await Promise.all((await caches.keys()).filter(k=>k.startsWith('little-journey-')&&k!==CACHE).map(k=>caches.delete(k)));await self.clients.claim()})()));
@@ -19,3 +19,6 @@ self.addEventListener('message',e=>{if(e.data?.type!=='OFFLINE_STATUS'||!e.ports
 // Deploy verified V1.0.35 payment Q&A.
 
 // V1.0.36: payment order reminder and local carry-card packing list.
+
+
+// V1.0.37: packing layout, offline payment image and Myeongdong coupon reminder.
