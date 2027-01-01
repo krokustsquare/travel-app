@@ -110,6 +110,24 @@ function krStatus(p,x){
  return null;
 }
 function krStatusMarkup(p,x){let s=krStatus(p,x);return s?'<span class="kr-status '+s.cls+'">'+esc(s.text)+'</span>':''}
+// Public emart24 branches and coupon terms. Personal coupon redemption stays in LINE Pay.
+function krEmartStops(p){
+ if(!krActive(p))return [];
+ const branches=[
+  {area:'明洞',name:'emart24 K-FOOD LAB 明洞店',ko:'이마트24 K-FOOD LAB 명동점',address:'서울 중구 남산동3가 13-4',hours:'24小時（以門市公告為準）',note:'明洞站1、2號出口之間；兩層樓特色超商，泡麵、美食與特色商品。優先順路逛。',source:'https://www.shinsegaegroupnewsroom.com/emart24-k-food-lab-myeongdong/'},
+  {area:'聖水洞',name:'emart24 聖水站店',ko:'이마트24 R성수역점',address:'서울 성동구 성수이로 113',hours:'07:00–23:00（以門市公告為準）',note:'聖水洞散策時順路備選；不必特地繞路。'}
+ ];
+ return branches.map(s=>({...s,day:p.records.find(d=>d.type==='day'&&(d.stops||[]).some(x=>!isTravelLeg(x)&&krBeautyArea(x.title,s.area)))?.date})).filter(s=>s.day);
+}
+function krEmartGuide(p,payment=false){
+ if(!krActive(p))return '';
+ const stores=krEmartStops(p),date=krDate(p),coupon=date>='2027-01-01'&&date<='2027-03-31';
+ if(!stores.length&&!payment)return '';
+ let branches=stores.map(s=>'<div class="kr-option"><div class="row"><b>'+esc(s.name)+'</b>'+tag(s.day.slice(5).replace('-','/')+'・'+s.area,'green')+'</div><small>'+esc(s.note)+'</small><small>'+esc(s.ko)+' · '+esc(s.hours)+'</small><small>'+esc(s.address)+'</small><div class="row actions">'+link('Naver 地圖','https://map.naver.com/p/search/'+encodeURIComponent(s.ko+' '+s.address))+(s.source?link('店家資訊',s.source):'')+'</div></div>').join('');
+ let body=(payment&&coupon?'<div class="kr-option"><div class="row"><b>單筆滿 ₩20,000</b><strong>折 ₩1,500</strong></div><small>折後 ₩18,500（原價剛好 ₩20,000）｜效期 2027/01/01–03/31（韓國時間）。</small><small>結帳前先在 LINE Pay「我的優惠券」出示並確認指定門市可用，再選聯邦賴點卡付款；若加碼已滿請依付款速查比較。勿為湊單而多買。</small><small>優惠券與25%回饋是否可併用尚未確認；折抵部分不計回饋，實際依結帳與活動規則。記帳填寫折抵後實付韓元。</small></div>':'')+(branches?'<small>順路門市（是否適用優惠券請於結帳前確認）</small>'+branches:'');
+ if(!body)return '';
+ return '<details class="kr-emart-guide'+(payment?'':' kr-card card thin')+'"><summary><b>'+(payment&&coupon?'emart24 優惠券｜滿 ₩20,000 折 ₩1,500':'emart24 順路採買門市')+'</b></summary>'+body+'</details>';
+}
 function krQuickTable(p){
  const groups=[
  ['便利商店',[['CU','CU'],['7-Eleven','7-Eleven'],['emart24','emart24'],['GS25','GS25'],['StoryWay','StoryWay']]],
@@ -123,9 +141,9 @@ function krQuickTable(p){
   const initial=krCandidates({...p,rewardPrior:{},records:[],rewardDisabled:p.rewardDisabled?.filter(k=>!krGsBuckets.some(b=>b.key===k))},merchant,0,date)[0];
   const changed=initial&&best&&initial.r.id!==best.r.id&&initial.rate>best.rate+1e-7;
   const cap=best&&Number.isFinite(best.remaining)&&best.remaining>0?'<small class="kr-cap"><span>剩餘</span><span class="kr-cap-amount">'+(Number(p.rate)>0?'₩'+fmt(best.remaining*p.rate):'NT$'+fmt(best.remaining))+'</span></small>':best&&best.remaining===Infinity?'<small class="kr-cap">無上限</small>':'';
-  return '<tr class="kr-shop-row"><th scope="row"><button type="button" class="kr-table-store" data-kr-shop="'+esc(merchant)+'">'+esc(label)+'</button></th><td class="kr-payment-cell">'+(best?'<span class="kr-pay-chip '+(lp?'kr-lp':'kr-cardpay')+'">'+(lp?'LINE Pay':'實體／感應')+'</span><b>'+esc(best.r.card)+'</b>':'待確認')+(market?'<small>不收卡則用現金</small>':'')+(changed?'<small class="kr-status full">原高回饋已降低，改用此卡</small>':'')+'</td><td class="kr-rate-cell">'+esc(rate)+cap+krStatusMarkup(p,best)+'</td></tr>';
+  return '<tr class="kr-shop-row"><th scope="row"><button type="button" class="kr-table-store" data-kr-shop="'+esc(merchant)+'">'+esc(label)+'</button>'+(merchant==='emart24'&&date>='2027-01-01'&&date<='2027-03-31'?'<small class="kr-coupon-hint">滿 ₩20,000 折 ₩1,500</small>':'')+'</th><td class="kr-payment-cell">'+(best?'<span class="kr-pay-chip '+(lp?'kr-lp':'kr-cardpay')+'">'+(lp?'LINE Pay':'實體／感應')+'</span><b>'+esc(best.r.card)+'</b>':'待確認')+(market?'<small>不收卡則用現金</small>':'')+(changed?'<small class="kr-status full">原高回饋已降低，改用此卡</small>':'')+'</td><td class="kr-rate-cell">'+esc(rate)+cap+krStatusMarkup(p,best)+'</td></tr>';
  }).join('')).join('');
- return card('<h3>商店付款速查</h3><p class="muted">找到店家，看支付方式與推薦卡片；點店名可比較其他卡片。</p><details class="kr-bind"><summary>出國前 LINE Pay 綁卡清單</summary><ul><li>聯邦賴點卡（預設付款卡）</li><li>中信 LINE Pay VISA</li><li>永豐 DAWAY VISA</li><li>台新 Richart（選擇性備用）</li></ul><small>同意 LINE Pay 行銷資訊提供政策、開啟定位服務。中信 uniopen 帶實體卡，無須為此活動綁定。</small></details><table class="kr-table kr-store-table"><thead><tr><th scope="col">商店／景點</th><th scope="col">如何付款</th><th scope="col">回饋／剩餘</th></tr></thead><tbody>'+rows+'</tbody></table><small>回饋及額度依本月已記帳更新。LINE Pay 指定門市需現場確認；若無法使用 LINE Pay，點店名選擇只收實體／感應卡，比較目前最佳卡片。活動總量送完為止，需手動標記。</small>','kr-card kr-table-card');
+ return card('<h3>商店付款速查</h3><p class="muted">找到店家，看支付方式與推薦卡片；點店名可比較其他卡片。</p><details class="kr-bind"><summary>出國前 LINE Pay 綁卡清單</summary><ul><li>聯邦賴點卡（預設付款卡）</li><li>中信 LINE Pay VISA</li><li>永豐 DAWAY VISA</li><li>台新 Richart（選擇性備用）</li></ul><small>同意 LINE Pay 行銷資訊提供政策、開啟定位服務。中信 uniopen 帶實體卡，無須為此活動綁定。</small></details>'+krEmartGuide(p,true)+'<table class="kr-table kr-store-table"><thead><tr><th scope="col">商店／景點</th><th scope="col">如何付款</th><th scope="col">回饋／剩餘</th></tr></thead><tbody>'+rows+'</tbody></table><small>回饋及額度依本月已記帳更新。LINE Pay 指定門市需現場確認；若無法使用 LINE Pay，點店名選擇只收實體／感應卡，比較目前最佳卡片。活動總量送完為止，需手動標記。</small>','kr-card kr-table-card');
 }
 function krGsPanel(p,month,date){
  if(date>'2027-02-28')return '';
