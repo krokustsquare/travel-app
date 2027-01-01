@@ -427,3 +427,17 @@ dialog.map-plan-modal{scroll-padding-top:58px;scroll-padding-bottom:14px}
 @media(max-width:360px){.kr-store-table .kr-payment-cell b{font-size:11px}.kr-store-table th:nth-child(1){width:30%}.kr-store-table th:nth-child(2){width:40%}.kr-store-table th:nth-child(3){width:30%}}
 
 .kr-emart-guide{margin:8px 0 10px;min-width:0}.kr-emart-guide summary{gap:8px;overflow-wrap:anywhere}.kr-emart-guide summary b{min-width:0;overflow-wrap:anywhere}.kr-coupon-hint{display:block;color:#39634b;font-size:10px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+
+/* V1.0.35: mobile payment questions */
+.kr-question-card summary{cursor:pointer}
+.kr-question{display:grid;gap:12px;margin-top:12px;min-width:0}
+.kr-question label{min-width:0}
+.kr-question input,.kr-question select{max-width:100%;width:100%;box-sizing:border-box}
+.kr-quick-choices{display:flex;flex-wrap:wrap;gap:6px}
+.kr-quick-choices button{padding:7px 10px;min-height:36px;font-size:.9rem}
+.kr-answer{display:grid;gap:8px;min-width:0}
+.kr-answer h3{margin:0;overflow-wrap:anywhere}
+.kr-answer-line{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.kr-answer-line strong{font-size:1.6rem;color:#246544}
+.kr-answer-money{display:grid;gap:3px}
+.kr-answer button{width:100%;box-sizing:border-box}
